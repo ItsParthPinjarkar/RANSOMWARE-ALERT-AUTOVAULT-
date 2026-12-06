@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 265" width="1200" height="265" role="img" aria-label="13 Sandbox Security Innovations Constellation">
+  <defs>
+    <linearGradient id="inBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#05080f"/>
+      <stop offset="100%" stop-color="#0a1222"/>
+    </linearGradient>
+    <filter id="inGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="2.8" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <path id="syn1" d="M 600 138 L 155 82"/>
+    <path id="syn2" d="M 600 138 L 380 82"/>
+    <path id="syn3" d="M 600 138 L 820 82"/>
+    <path id="syn4" d="M 600 138 L 1045 82"/>
+    <path id="syn5" d="M 600 138 L 155 212"/>
+    <path id="syn6" d="M 600 138 L 380 212"/>
+    <path id="syn7" d="M 600 138 L 820 212"/>
+    <path id="syn8" d="M 600 138 L 1045 212"/>
+    <style><![CDATA[
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      @keyframes synFlow { to { stroke-dashoffset: -36; } }
+      .syn { stroke-dasharray: 4 5; animation: synFlow 1.8s linear infinite; }
+    ]]></style>
+  </defs>
+
+  <rect width="1200" height="265" rx="14" fill="url(#inBg)"/>
+  <rect x="4" y="4" width="1192" height="257" rx="12" fill="none" stroke="#18273e" stroke-width="1.3"/>
+
+  <text x="24" y="34" class="mono" font-size="12.5" font-weight="700" fill="#c084fc" letter-spacing="1">[ DAYTONA SANDBOX • 13 NEXT-GEN DEFENSE MODULES ]</text>
+  <text x="1174" y="34" text-anchor="end" class="mono" font-size="11" fill="#7c93ad">sandbox-scripts/ (20 total scripts)</text>
+
+  <!-- Neural Synapses -->
+  <g fill="none" stroke-width="1.6" stroke-opacity="0.45">
+    <use href="#syn1" stroke="#00ffaa" class="syn"/>
+    <use href="#syn2" stroke="#00e5ff" class="syn"/>
+    <use href="#syn3" stroke="#c084fc" class="syn"/>
+    <use href="#syn4" stroke="#ff3366" class="syn"/>
+    <use href="#syn5" stroke="#ffcc00" class="syn"/>
+    <use href="#syn6" stroke="#00ffaa" class="syn"/>
+    <use href="#syn7" stroke="#00e5ff" class="syn"/>
+    <use href="#syn8" stroke="#c084fc" class="syn"/>
+  </g>
+
+  <!-- Traveling Neural Impulses -->
+  <circle r="3.5" fill="#00ffaa" filter="url(#inGlow)"><animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#syn1"/></animateMotion></circle>
+  <circle r="3.5" fill="#00e5ff" filter="url(#inGlow)"><animateMotion dur="2.2s" begin="0.3s" repeatCount="indefinite"><mpath href="#syn2"/></animateMotion></circle>
+  <circle r="3.5" fill="#c084fc" filter="url(#inGlow)"><animateMotion dur="2.2s" begin="0.6s" repeatCount="indefinite"><mpath href="#syn3"/></animateMotion></circle>
+  <circle r="3.5" fill="#ff3366" filter="url(#inGlow)"><animateMotion dur="2.2s" begin="0.9s" repeatCount="indefinite"><mpath href="#syn4"/></animateMotion></circle>
+  <circle r="3.5" fill="#ffcc00" filter="url(#inGlow)"><animateMotion dur="2.2s" begin="1.1s" repeatCount="indefinite"><mpath href="#syn5"/></animateMotion></circle>
+  <circle r="3.5" fill="#00ffaa" filter="url(#inGlow)"><animateMotion dur="2.2s" begin="1.4s" repeatCount="indefinite"><mpath href="#syn6"/></animateMotion></circle>
+  <circle r="3.5" fill="#00e5ff" filter="url(#inGlow)"><animateMotion dur="2.2s" begin="1.7s" repeatCount="indefinite"><mpath href="#syn7"/></animateMotion></circle>
+  <circle r="3.5" fill="#c084fc" filter="url(#inGlow)"><animateMotion dur="2.2s" begin="2.0s" repeatCount="indefinite"><mpath href="#syn8"/></animateMotion></circle>
+
+  <!-- Top Row Nodes -->
+  <g transform="translate(36, 56)" class="mono">
+    <rect width="238" height="50" rx="8" fill="#0a161d" stroke="#00ffaa" stroke-opacity="0.55"/>
+    <text x="14" y="21" font-size="11" font-weight="700" fill="#00ffaa">self_healing.py</text>
+    <text x="14" y="38" font-size="9.5" fill="#9fb5ca">Blockchain IPFS auto-repair</text>
+
+    <rect x="252" width="238" height="50" rx="8" fill="#0a1522" stroke="#00e5ff" stroke-opacity="0.55"/>
+    <text x="266" y="21" font-size="11" font-weight="700" fill="#00e5ff">predictive_defense.py</text>
+    <text x="266" y="38" font-size="9.5" fill="#9fb5ca">Pre-encryption threat forecast</text>
+
+    <rect x="674" width="238" height="50" rx="8" fill="#130f24" stroke="#c084fc" stroke-opacity="0.55"/>
+    <text x="688" y="21" font-size="11" font-weight="700" fill="#c084fc">neuromorphic_security.py</text>
+    <text x="688" y="38" font-size="9.5" fill="#9fb5ca">Spiking neural net (&lt;1ms)</text>
+
+    <rect x="926" width="238" height="50" rx="8" fill="#1c0a13" stroke="#ff3366" stroke-opacity="0.55"/>
+    <text x="940" y="21" font-size="11" font-weight="700" fill="#ff6b8b">red_team.py</text>
+    <text x="940" y="38" font-size="9.5" fill="#9fb5ca">Autonomous AI Red vs Blue</text>
+  </g>
+
+  <!-- Center Core Hub -->
+  <g transform="translate(510, 114)">
+    <rect width="180" height="54" rx="27" fill="#0d182b" stroke="#00e5ff" stroke-width="1.8" filter="url(#inGlow)">
+      <animate attributeName="stroke-opacity" values="0.5;1;0.5" dur="2s" repeatCount="indefinite"/>
+    </rect>
+    <text x="90" y="24" text-anchor="middle" class="mono" font-size="11.5" font-weight="800" fill="#ffffff">AI DEFENSE CORE</text>
+    <text x="90" y="40" text-anchor="middle" class="mono" font-size="9.5" fill="#00ffaa">Code Mode Sandbox</text>
+  </g>
+
+  <!-- Bottom Row Nodes -->
+  <g transform="translate(36, 188)" class="mono">
+    <rect width="238" height="50" rx="8" fill="#181409" stroke="#ffcc00" stroke-opacity="0.55"/>
+    <text x="14" y="21" font-size="11" font-weight="700" fill="#ffcc00">agent_memory.py</text>
+    <text x="14" y="38" font-size="9.5" fill="#9fb5ca">Episodic • Semantic • Procedural</text>
+
+    <rect x="252" width="238" height="50" rx="8" fill="#0a161d" stroke="#00ffaa" stroke-opacity="0.55"/>
+    <text x="266" y="21" font-size="11" font-weight="700" fill="#00ffaa">knowledge_graph.py</text>
+    <text x="266" y="38" font-size="9.5" fill="#9fb5ca">Semantic threat graph + NL query</text>
+
+    <rect x="674" width="238" height="50" rx="8" fill="#0a1522" stroke="#00e5ff" stroke-opacity="0.55"/>
+    <text x="688" y="21" font-size="11" font-weight="700" fill="#00e5ff">digital_twin.py</text>
+    <text x="688" y="38" font-size="9.5" fill="#9fb5ca">Virtual replica + Federated ML</text>
+
+    <rect x="926" width="238" height="50" rx="8" fill="#130f24" stroke="#c084fc" stroke-opacity="0.55"/>
+    <text x="940" y="21" font-size="11" font-weight="700" fill="#c084fc">collective_intelligence.py</text>
+    <text x="940" y="38" font-size="9.5" fill="#9fb5ca">Swarm + Self-Improvement</text>
+  </g>
+</svg>

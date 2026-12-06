@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 240" width="1200" height="240" role="img" aria-label="7-Step Human-in-the-Loop Approval Pipeline">
+  <defs>
+    <linearGradient id="pipeBg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#060911"/>
+      <stop offset="50%" stop-color="#0b121f"/>
+      <stop offset="100%" stop-color="#060911"/>
+    </linearGradient>
+    <filter id="pGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <path id="pipelineTrack" d="M 96 105 L 1104 105"/>
+    <style><![CDATA[
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      @keyframes pDash { to { stroke-dashoffset: -40; } }
+      .pwire { stroke-dasharray: 6 6; animation: pDash 1.4s linear infinite; }
+    ]]></style>
+  </defs>
+
+  <rect width="1200" height="240" rx="14" fill="url(#pipeBg)"/>
+  <rect x="4" y="4" width="1192" height="232" rx="12" fill="none" stroke="#16243a" stroke-width="1.3"/>
+
+  <text x="24" y="34" class="mono" font-size="12.5" font-weight="700" fill="#ffcc00" letter-spacing="1">[ 7-STEP HUMAN-IN-THE-LOOP APPROVAL WORKFLOW ]</text>
+  <text x="1174" y="34" text-anchor="end" class="mono" font-size="11" fill="#7c93ad">10 Rules • P1 (90) to P4 (5)</text>
+
+  <!-- Animated Track -->
+  <line x1="96" y1="105" x2="1104" y2="105" stroke="#1d324a" stroke-width="3"/>
+  <use href="#pipelineTrack" stroke="#00e5ff" stroke-width="2" stroke-opacity="0.7" class="pwire"/>
+
+  <!-- Traveling Token Along Pipeline -->
+  <circle r="6" fill="#00ffaa" filter="url(#pGlow)">
+    <animateMotion dur="5.5s" repeatCount="indefinite" keyPoints="0;0.48;0.52;1" keyTimes="0;0.38;0.62;1" calcMode="linear">
+      <mpath href="#pipelineTrack"/>
+    </animateMotion>
+  </circle>
+
+  <g transform="translate(26, 65)">
+    <rect width="142" height="80" rx="10" fill="#0b1524" stroke="#00e5ff" stroke-opacity="0.65"/>
+    <text x="71" y="28" text-anchor="middle" class="mono" font-size="10.5" fill="#7aa0b8">STEP 01</text>
+    <text x="71" y="49" text-anchor="middle" class="mono" font-size="13" font-weight="800" fill="#00e5ff">DETECT</text>
+    <text x="71" y="67" text-anchor="middle" class="mono" font-size="10" fill="#a2b8ce">auto • ML scan</text>
+  </g>
+
+  <g transform="translate(192, 65)">
+    <rect width="142" height="80" rx="10" fill="#0b1524" stroke="#00e5ff" stroke-opacity="0.65"/>
+    <text x="71" y="28" text-anchor="middle" class="mono" font-size="10.5" fill="#7aa0b8">STEP 02</text>
+    <text x="71" y="49" text-anchor="middle" class="mono" font-size="13" font-weight="800" fill="#00e5ff">VALIDATE</text>
+    <text x="71" y="67" text-anchor="middle" class="mono" font-size="10" fill="#a2b8ce">auto • 2+ tools</text>
+  </g>
+
+  <g transform="translate(358, 65)">
+    <rect width="142" height="80" rx="10" fill="#14130b" stroke="#ffcc00" stroke-opacity="0.65"/>
+    <text x="71" y="28" text-anchor="middle" class="mono" font-size="10.5" fill="#b39a57">STEP 03</text>
+    <text x="71" y="49" text-anchor="middle" class="mono" font-size="13" font-weight="800" fill="#ffcc00">CLASSIFY</text>
+    <text x="71" y="67" text-anchor="middle" class="mono" font-size="10" fill="#d9c68a">auto • P1–P4</text>
+  </g>
+
+  <g transform="translate(524, 58)">
+    <rect width="152" height="94" rx="12" fill="#210b15" stroke="#ff3366" stroke-width="2" filter="url(#pGlow)">
+      <animate attributeName="stroke-opacity" values="0.5;1;0.5" dur="1.4s" repeatCount="indefinite"/>
+    </rect>
+    <circle cx="20" cy="20" r="4" fill="#ff3366"><animate attributeName="opacity" values="1;0.2;1" dur="0.9s" repeatCount="indefinite"/></circle>
+    <text x="76" y="26" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#ff7d9d">HUMAN GATE</text>
+    <text x="76" y="52" text-anchor="middle" class="mono" font-size="14" font-weight="900" fill="#ffffff">APPROVE</text>
+    <text x="76" y="74" text-anchor="middle" class="mono" font-size="10" fill="#ffb8ca">P1 Risk 90 • 30s</text>
+  </g>
+
+  <g transform="translate(700, 65)">
+    <rect width="142" height="80" rx="10" fill="#130f24" stroke="#c084fc" stroke-opacity="0.65"/>
+    <text x="71" y="28" text-anchor="middle" class="mono" font-size="10.5" fill="#9a7fc2">STEP 05</text>
+    <text x="71" y="49" text-anchor="middle" class="mono" font-size="13" font-weight="800" fill="#c084fc">EXECUTE</text>
+    <text x="71" y="67" text-anchor="middle" class="mono" font-size="10" fill="#d7c2f5">lockdown / block</text>
+  </g>
+
+  <g transform="translate(866, 65)">
+    <rect width="142" height="80" rx="10" fill="#091a16" stroke="#00ffaa" stroke-opacity="0.65"/>
+    <text x="71" y="28" text-anchor="middle" class="mono" font-size="10.5" fill="#6ca895">STEP 06</text>
+    <text x="71" y="49" text-anchor="middle" class="mono" font-size="13" font-weight="800" fill="#00ffaa">VERIFY</text>
+    <text x="71" y="67" text-anchor="middle" class="mono" font-size="10" fill="#a8e8d3">auto • confirm</text>
+  </g>
+
+  <g transform="translate(1032, 65)">
+    <rect width="142" height="80" rx="10" fill="#091a16" stroke="#00ffaa" stroke-opacity="0.65"/>
+    <text x="71" y="28" text-anchor="middle" class="mono" font-size="10.5" fill="#6ca895">STEP 07</text>
+    <text x="71" y="49" text-anchor="middle" class="mono" font-size="13" font-weight="800" fill="#00ffaa">REPORT</text>
+    <text x="71" y="67" text-anchor="middle" class="mono" font-size="10" fill="#a8e8d3">auto • audit trail</text>
+  </g>
+
+  <!-- Bottom Risk Tier Legend (Balanced padding) -->
+  <g transform="translate(26, 174)" class="mono" font-size="10.3">
+    <rect width="272" height="36" rx="7" fill="#1b0b12" stroke="#5c1b30"/>
+    <circle cx="16" cy="18" r="4.5" fill="#ff3366"/>
+    <text x="28" y="22" font-weight="700" fill="#ff7d9d">P1 CRITICAL (75–90): Lockdown / Kill</text>
+
+    <rect x="292" width="272" height="36" rx="7" fill="#1a120a" stroke="#593c14"/>
+    <circle cx="308" cy="18" r="4.5" fill="#ff8800"/>
+    <text x="320" y="22" font-weight="700" fill="#ffb057">P2 HIGH (50–60): Isolate / Restore</text>
+
+    <rect x="584" width="272" height="36" rx="7" fill="#17150a" stroke="#4f4816"/>
+    <circle cx="600" cy="18" r="4.5" fill="#ffcc00"/>
+    <text x="612" y="22" font-weight="700" fill="#ffe169">P3 MED (25–30): Firewall / Auto-Deny</text>
+
+    <rect x="876" width="272" height="36" rx="7" fill="#091b16" stroke="#135241"/>
+    <circle cx="892" cy="18" r="4.5" fill="#00ffaa"/>
+    <text x="904" y="22" font-weight="700" fill="#5bffc8">P4 LOW (5–10): Auto-Approve Safe Ops</text>
+  </g>
+</svg>

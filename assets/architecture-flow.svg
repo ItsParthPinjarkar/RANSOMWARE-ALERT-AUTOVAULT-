@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 430" width="1200" height="430" role="img" aria-label="AutoVault TrueForge Architecture and Live Data Flow">
+  <defs>
+    <linearGradient id="archBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#05070d"/>
+      <stop offset="100%" stop-color="#0a111e"/>
+    </linearGradient>
+    <pattern id="archGrid" width="30" height="30" patternUnits="userSpaceOnUse">
+      <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#00e5ff" stroke-opacity="0.05" stroke-width="1"/>
+    </pattern>
+    <filter id="archGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+
+    <!-- Data Packet Flow Paths -->
+    <path id="flowDetectToHub" d="M 290 140 C 340 140, 360 140, 410 140"/>
+    <path id="flowHubToMcp1" d="M 790 88 C 835 88, 845 74, 888 74"/>
+    <path id="flowHubToMcp2" d="M 790 120 C 835 120, 845 130, 888 130"/>
+    <path id="flowHubToMcp3" d="M 790 154 C 835 154, 845 186, 888 186"/>
+    <path id="flowHubToMcp4" d="M 790 186 C 835 186, 845 242, 888 242"/>
+    <path id="flowHubToSand" d="M 480 232 L 480 282 L 160 282 L 160 315"/>
+    <path id="flowHubToChain" d="M 560 232 L 560 282 L 453 282 L 453 315"/>
+    <path id="flowHubToSoc" d="M 640 232 L 640 282 L 746 282 L 746 315"/>
+    <path id="flowHubToApi" d="M 720 232 L 720 282 L 1039 282 L 1039 315"/>
+
+    <style><![CDATA[
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      @keyframes stream { to { stroke-dashoffset: -48; } }
+      .wire { stroke-dasharray: 6 6; animation: stream 1.6s linear infinite; }
+    ]]></style>
+  </defs>
+
+  <rect width="1200" height="430" rx="14" fill="url(#archBg)"/>
+  <rect width="1200" height="430" rx="14" fill="url(#archGrid)"/>
+  <rect x="4" y="4" width="1192" height="422" rx="12" fill="none" stroke="#152438" stroke-width="1.3"/>
+
+  <text x="24" y="34" class="mono" font-size="12.5" font-weight="700" fill="#00ffaa" letter-spacing="1">[ SYSTEM ARCHITECTURE &amp; LIVE SIGNAL ROUTING ]</text>
+  <text x="1174" y="34" text-anchor="end" class="mono" font-size="11" fill="#6f859d">trueforge-agent.yaml v3.0.0</text>
+
+  <!-- Wires & Animated Flowing Packets -->
+  <g fill="none" stroke-width="2">
+    <use href="#flowDetectToHub" stroke="#ff3366" stroke-opacity="0.55" class="wire"/>
+    <use href="#flowHubToMcp1" stroke="#00ffaa" stroke-opacity="0.5" class="wire"/>
+    <use href="#flowHubToMcp2" stroke="#00e5ff" stroke-opacity="0.5" class="wire"/>
+    <use href="#flowHubToMcp3" stroke="#c084fc" stroke-opacity="0.5" class="wire"/>
+    <use href="#flowHubToMcp4" stroke="#ffcc00" stroke-opacity="0.5" class="wire"/>
+    <use href="#flowHubToSand" stroke="#c084fc" stroke-opacity="0.45" class="wire"/>
+    <use href="#flowHubToChain" stroke="#00ffaa" stroke-opacity="0.45" class="wire"/>
+    <use href="#flowHubToSoc" stroke="#00e5ff" stroke-opacity="0.45" class="wire"/>
+    <use href="#flowHubToApi" stroke="#ffcc00" stroke-opacity="0.45" class="wire"/>
+  </g>
+
+  <circle r="4.5" fill="#ff3366" filter="url(#archGlow)"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#flowDetectToHub"/></animateMotion></circle>
+  <circle r="4" fill="#00ffaa" filter="url(#archGlow)"><animateMotion dur="2s" repeatCount="indefinite"><mpath href="#flowHubToMcp1"/></animateMotion></circle>
+  <circle r="4" fill="#00e5ff" filter="url(#archGlow)"><animateMotion dur="2s" begin="0.5s" repeatCount="indefinite"><mpath href="#flowHubToMcp2"/></animateMotion></circle>
+  <circle r="4" fill="#c084fc" filter="url(#archGlow)"><animateMotion dur="2s" begin="1s" repeatCount="indefinite"><mpath href="#flowHubToMcp3"/></animateMotion></circle>
+  <circle r="4" fill="#ffcc00" filter="url(#archGlow)"><animateMotion dur="2s" begin="1.5s" repeatCount="indefinite"><mpath href="#flowHubToMcp4"/></animateMotion></circle>
+  <circle r="4" fill="#c084fc" filter="url(#archGlow)"><animateMotion dur="2.6s" repeatCount="indefinite"><mpath href="#flowHubToSand"/></animateMotion></circle>
+  <circle r="4" fill="#00ffaa" filter="url(#archGlow)"><animateMotion dur="2.6s" begin="0.6s" repeatCount="indefinite"><mpath href="#flowHubToChain"/></animateMotion></circle>
+  <circle r="4" fill="#00e5ff" filter="url(#archGlow)"><animateMotion dur="2.6s" begin="1.2s" repeatCount="indefinite"><mpath href="#flowHubToSoc"/></animateMotion></circle>
+  <circle r="4" fill="#ffcc00" filter="url(#archGlow)"><animateMotion dur="2.6s" begin="1.8s" repeatCount="indefinite"><mpath href="#flowHubToApi"/></animateMotion></circle>
+
+  <!-- LEFT NODE: Real-Time Detection Layer -->
+  <g transform="translate(24, 54)">
+    <rect width="266" height="206" rx="12" fill="#0b121f" stroke="#ff3366" stroke-opacity="0.55" stroke-width="1.5"/>
+    <circle cx="22" cy="24" r="4" fill="#ff3366"><animate attributeName="opacity" values="1;0.3;1" dur="1.2s" repeatCount="indefinite"/></circle>
+    <text x="34" y="28" class="mono" font-size="11.5" font-weight="700" fill="#ff6b8b">DETECTION ENGINE (agent/)</text>
+    <line x1="14" y1="42" x2="252" y2="42" stroke="#281623"/>
+
+    <rect x="14" y="54" width="238" height="40" rx="6" fill="#0f1829" stroke="#1e2f47"/>
+    <text x="26" y="72" class="mono" font-size="11" font-weight="700" fill="#e2ecf7">watchdog_monitor.py</text>
+    <text x="26" y="87" class="mono" font-size="10" fill="#7c93ac">Shannon entropy + I/O velocity</text>
+
+    <rect x="14" y="102" width="238" height="40" rx="6" fill="#0f1829" stroke="#1e2f47"/>
+    <text x="26" y="120" class="mono" font-size="11" font-weight="700" fill="#00ffaa">brain.py (IsolationForest)</text>
+    <text x="26" y="135" class="mono" font-size="10" fill="#7c93ac">100 estimators • anomaly scoring</text>
+
+    <rect x="14" y="150" width="238" height="40" rx="6" fill="#0f1829" stroke="#1e2f47"/>
+    <text x="26" y="168" class="mono" font-size="11" font-weight="700" fill="#ffcc00">enforcer.py &amp; ransim.py</text>
+    <text x="26" y="183" class="mono" font-size="10" fill="#7c93ac">Process suspend + netsh block</text>
+  </g>
+
+  <!-- CENTER HUB: TrueForge 2.0 Harness -->
+  <g transform="translate(410, 52)">
+    <rect width="380" height="180" rx="14" fill="#0c1728" stroke="#00e5ff" stroke-width="2" filter="url(#archGlow)">
+      <animate attributeName="stroke-opacity" values="0.6;1;0.6" dur="2.5s" repeatCount="indefinite"/>
+    </rect>
+    <text x="190" y="28" text-anchor="middle" class="mono" font-size="13" font-weight="800" fill="#00e5ff" letter-spacing="1">TRUEFORGE 2.0 AGENT HARNESS</text>
+    <text x="190" y="45" text-anchor="middle" class="mono" font-size="10.5" fill="#8ca6c0">autovault-security-agent • GPT-4o (temp 0.1)</text>
+    <line x1="18" y1="56" x2="362" y2="56" stroke="#18324f"/>
+
+    <g transform="translate(18, 68)">
+      <rect width="166" height="44" rx="7" fill="#0a1220" stroke="#1e3d59"/>
+      <text x="12" y="19" class="mono" font-size="11" font-weight="700" fill="#00ffaa">5 Parallel Subagents</text>
+      <text x="12" y="34" class="mono" font-size="9.5" fill="#88a1ba">max_concurrent: 5</text>
+
+      <rect x="178" width="166" height="44" rx="7" fill="#0a1220" stroke="#1e3d59"/>
+      <text x="190" y="19" class="mono" font-size="11" font-weight="700" fill="#ffcc00">10 Approval Rules</text>
+      <text x="190" y="34" class="mono" font-size="9.5" fill="#88a1ba">7-Step P1–P4 Workflow</text>
+
+      <rect y="54" width="166" height="44" rx="7" fill="#0a1220" stroke="#1e3d59"/>
+      <text x="12" y="73" class="mono" font-size="11" font-weight="700" fill="#c084fc">4 Dynamic Skills</text>
+      <text x="12" y="88" class="mono" font-size="9.5" fill="#88a1ba">IR • Hunt • Forensics</text>
+
+      <rect x="178" y="54" width="166" height="44" rx="7" fill="#0a1220" stroke="#1e3d59"/>
+      <text x="190" y="73" class="mono" font-size="11" font-weight="700" fill="#00e5ff">Context Engineering</text>
+      <text x="190" y="88" class="mono" font-size="9.5" fill="#88a1ba">SQLite + Smart Compact</text>
+    </g>
+  </g>
+
+  <!-- RIGHT COLUMN: 4 MCP Servers (23 Tools) -->
+  <g transform="translate(888, 50)">
+    <rect width="288" height="48" rx="8" fill="#0b1521" stroke="#00ffaa" stroke-opacity="0.55"/>
+    <circle cx="18" cy="24" r="3.5" fill="#00ffaa"/>
+    <text x="30" y="21" class="mono" font-size="11.5" font-weight="700" fill="#00ffaa">autovault-mcp (8 tools)</text>
+    <text x="30" y="37" class="mono" font-size="10" fill="#8ca3ba">mcp-server/server.py</text>
+
+    <rect y="56" width="288" height="48" rx="8" fill="#0b1524" stroke="#00e5ff" stroke-opacity="0.55"/>
+    <circle cx="18" cy="80" r="3.5" fill="#00e5ff"/>
+    <text x="30" y="77" class="mono" font-size="11.5" font-weight="700" fill="#00e5ff">autovault-network (5 tools)</text>
+    <text x="30" y="93" class="mono" font-size="10" fill="#8ca3ba">mcp-server/network_monitor.py</text>
+
+    <rect y="112" width="288" height="48" rx="8" fill="#120f24" stroke="#c084fc" stroke-opacity="0.55"/>
+    <circle cx="18" cy="136" r="3.5" fill="#c084fc"/>
+    <text x="30" y="133" class="mono" font-size="11.5" font-weight="700" fill="#c084fc">autovault-forensics (5 tools)</text>
+    <text x="30" y="149" class="mono" font-size="10" fill="#8ca3ba">mcp-server/forensics.py</text>
+
+    <rect y="168" width="288" height="48" rx="8" fill="#19150b" stroke="#ffcc00" stroke-opacity="0.55"/>
+    <circle cx="18" cy="192" r="3.5" fill="#ffcc00"/>
+    <text x="30" y="189" class="mono" font-size="11.5" font-weight="700" fill="#ffcc00">autovault-threat-intel (5)</text>
+    <text x="30" y="205" class="mono" font-size="10" fill="#8ca3ba">mcp-server/threat_intel.py</text>
+  </g>
+
+  <!-- BOTTOM LAYER: 4 Evenly Spaced Targets (x=24, 317, 610, 903; w=273; gap=20) -->
+  <g transform="translate(24, 315)">
+    <rect width="273" height="92" rx="10" fill="#0c1322" stroke="#c084fc" stroke-opacity="0.5"/>
+    <text x="16" y="26" class="mono" font-size="11.5" font-weight="700" fill="#c084fc">DAYTONA SANDBOX</text>
+    <text x="16" y="47" class="mono" font-size="10.2" fill="#d0dceb">20 Python Scripts (sandbox-scripts/)</text>
+    <text x="16" y="66" class="mono" font-size="10" fill="#8399b0">self_healing • red_team • twin</text>
+    <text x="16" y="81" class="mono" font-size="10" fill="#8399b0">neuromorphic • code_mode</text>
+
+    <rect x="293" width="273" height="92" rx="10" fill="#0a161c" stroke="#00ffaa" stroke-opacity="0.5"/>
+    <text x="309" y="26" class="mono" font-size="11.5" font-weight="700" fill="#00ffaa">BLOCKCHAIN + IPFS VAULT</text>
+    <text x="309" y="47" class="mono" font-size="10.2" fill="#d0dceb">contracts/AutoVaultRecovery.sol</text>
+    <text x="309" y="66" class="mono" font-size="10" fill="#8399b0">Polygon Amoy / Arbitrum Sepolia</text>
+    <text x="309" y="81" class="mono" font-size="10" fill="#8399b0">Pinata IPFS Immutable Snapshots</text>
+
+    <rect x="586" width="273" height="92" rx="10" fill="#091522" stroke="#00e5ff" stroke-opacity="0.5"/>
+    <text x="602" y="26" class="mono" font-size="11.5" font-weight="700" fill="#00e5ff">CYBERPUNK SOC DASHBOARD</text>
+    <text x="602" y="47" class="mono" font-size="10.2" fill="#d0dceb">dashboard/dashboard_standalone.html</text>
+    <text x="602" y="66" class="mono" font-size="10" fill="#8399b0">Chart.js Entropy &amp; I/O Telemetry</text>
+    <text x="602" y="81" class="mono" font-size="10" fill="#8399b0">WebSocket ws://localhost:8765</text>
+
+    <rect x="879" width="273" height="92" rx="10" fill="#14141d" stroke="#ffcc00" stroke-opacity="0.5"/>
+    <text x="895" y="26" class="mono" font-size="11.5" font-weight="700" fill="#ffcc00">AI SEARCH + EVAL SUITE</text>
+    <text x="895" y="47" class="mono" font-size="10.2" fill="#d0dceb">app/main.py + src/App.jsx</text>
+    <text x="895" y="66" class="mono" font-size="10" fill="#8399b0">BM25/Hybrid Retrieval + Citations</text>
+    <text x="895" y="81" class="mono" font-size="10" fill="#8399b0">eval/run_eval.py + pytest</text>
+  </g>
+</svg>
