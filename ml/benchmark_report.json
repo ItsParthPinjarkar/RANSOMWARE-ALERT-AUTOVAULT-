@@ -1,0 +1,30 @@
+{
+  "machine": {
+    "os": "Windows-10-10.0.19045-SP0",
+    "processor": "Intel64 Family 6 Model 158 Stepping 9, GenuineIntel",
+    "cpu_logical_cores": 8,
+    "total_ram_gb": 15.9,
+    "python_version": "3.12.10"
+  },
+  "brain_status": {
+    "status": "active",
+    "model": "XGBoost+IsolationForest",
+    "model_version": "1.0.0",
+    "loaded_from_artifact": true,
+    "xgb_threshold": 0.5,
+    "iso_threshold": 0.07
+  },
+  "inference_latency_ms": {
+    "iterations": 500,
+    "mean": 24.536,
+    "p50": 19.0903,
+    "p95": 47.2536,
+    "max": 125.6185
+  },
+  "simulated_attack_detection_ms": 456.69,
+  "process_resources": {
+    "rss_before_mb": 164.5,
+    "rss_after_mb": 165.09,
+    "cpu_percent_sample": 0.0
+  }
+}

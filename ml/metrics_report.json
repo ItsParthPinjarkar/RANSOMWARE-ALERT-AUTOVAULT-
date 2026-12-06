@@ -1,0 +1,101 @@
+{
+  "generated_at_utc": "2026-12-06T13:51:12.043024+00:00",
+  "dataset": {
+    "source": "Simulated via ml/dataset.py (generate_simulated_sessions, seed=42)",
+    "is_simulated": true,
+    "total_sessions": 120,
+    "total_rows": 2400,
+    "features": [
+      "entropy",
+      "io_velocity",
+      "extension_churn"
+    ],
+    "split_policy": "Disjoint session_id (60% train / 20% val / 20% test), causal step<=t features only",
+    "splits": {
+      "train": {
+        "sessions": 72,
+        "rows": 1440,
+        "attack_ratio": 0.4201
+      },
+      "val": {
+        "sessions": 24,
+        "rows": 480,
+        "attack_ratio": 0.4271
+      },
+      "test": {
+        "sessions": 24,
+        "rows": 480,
+        "attack_ratio": 0.4333
+      }
+    }
+  },
+  "library_versions": {
+    "python": "3.12.10",
+    "numpy": "2.4.6",
+    "scikit_learn": "1.9.0",
+    "xgboost": "3.4.1",
+    "joblib": "1.6.0"
+  },
+  "held_out_test_metrics": {
+    "rule_baseline": {
+      "precision": 0.9724,
+      "recall": 0.8462,
+      "f1": 0.9049,
+      "roc_auc": 0.9792,
+      "fpr": 0.0184,
+      "fnr": 0.1538,
+      "confusion_matrix": {
+        "tn": 267,
+        "fp": 5,
+        "fn": 32,
+        "tp": 176
+      },
+      "support": {
+        "benign": 272,
+        "attack": 208
+      }
+    },
+    "isolation_forest": {
+      "precision": 0.9567,
+      "recall": 0.9567,
+      "f1": 0.9567,
+      "roc_auc": 0.9815,
+      "fpr": 0.0331,
+      "fnr": 0.0433,
+      "confusion_matrix": {
+        "tn": 263,
+        "fp": 9,
+        "fn": 9,
+        "tp": 199
+      },
+      "support": {
+        "benign": 272,
+        "attack": 208
+      },
+      "validation_tuned_anomaly_threshold": 0.07
+    },
+    "xgboost": {
+      "precision": 0.9801,
+      "recall": 0.9471,
+      "f1": 0.9633,
+      "roc_auc": 0.9949,
+      "fpr": 0.0147,
+      "fnr": 0.0529,
+      "confusion_matrix": {
+        "tn": 268,
+        "fp": 4,
+        "fn": 11,
+        "tp": 197
+      },
+      "support": {
+        "benign": 272,
+        "attack": 208
+      },
+      "validation_tuned_prob_threshold": 0.5
+    }
+  },
+  "comparison_vs_baseline": {
+    "isolation_forest_beats_rule_f1": true,
+    "xgboost_beats_rule_f1": true
+  }
+}
