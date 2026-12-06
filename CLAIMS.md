@@ -1,7 +1,7 @@
-# Phase 0 Audit & Claims Verification Ledger (`CLAIMS.md`)
+# Phase 0 Audit & Final Verification Ledger (`CLAIMS.md`)
 
-**Audit Date:** 2026-12-06  
-**Target Submission Branch:** `hack2skill-submission`
+**Initial Audit Date:** 2026-12-06 | **Post-Remediation Update:** Phases 1–7 on `hack2skill-submission`  
+**Target Submission Branch:** `hack2skill-submission` (Repo B: `ItsParthPinjarkar/RANSOMWARE-ALERT-AUTOVAULT-`)
 
 ---
 
@@ -86,3 +86,19 @@
 | 14 | FastAPI AI Search + Evaluation Platform (`app/`, `eval/`, `tests/test_api.py`) | **Verified** | All 5 tests in `tests/test_api.py` pass (`python -m pytest -v`) and `eval/run_eval.py` evaluates hybrid BM25 + TF-IDF search, **but** it is a separate HR/policy document search app inherited from Repo A's `2026-08-09` commit, not security telemetry. |
 | 15 | MIT `LICENSE` file & Qodo PR #1 history on submission repo | **Unverified** | No `LICENSE` file exists in Repo B (`contracts/AutoVaultRecovery.sol` has SPDX MIT header only). Qodo PR #1 was on Repo A, not Repo B. |
 | 16 | No secrets exposed in working tree or git history | **Verified** | Regex scan of working tree, Repo B git history, and all 22 commits of Repo A found **0** leaked tokens/keys (only placeholder examples in `contracts/.env.example`). |
+
+---
+
+## 5. Post-Remediation Verification Updates (Phases 1–6 on `hack2skill-submission`)
+
+| Baseline Gap # | Remediation Applied (Phase) | Updated Status | Verified Evidence |
+| :---: | :--- | :---: | :--- |
+| **Single-Command Startup** | Added unified `run.py` + `.env.example` (Phase 1) | **Verified** | Launches WS agent (`:8765`), dual-stack HTTP UI (`:8080`), and FastAPI (`:8000`) cleanly. |
+| **Claim #2 & #3 (ML Ensemble)** | Added session-split `ml/dataset.py`, `ml/train.py`, `ml/evaluate.py`, `scripts/benchmark.py`, and updated `agent/brain.py` (`n_jobs=1`, sanitization, fallback) (Phase 2) | **Verified (Simulated Data)** | Held-out 24-session / 480-row test split (`python -m ml.evaluate`): XGBoost F1 `0.9633` / ROC-AUC `0.9949`; Isolation Forest F1 `0.9567` / ROC-AUC `0.9815`; Rule baseline F1 `0.9049` / ROC-AUC `0.9792`. |
+| **Claim #4 & #5 (Latency & Accuracy Metrics)** | Removed unverified `99.97%` / `<180ms` strings from UI/README; replaced with measured values (Phase 1, 2, 5, 6) | **Verified (Benchmark)** | `python -m scripts.benchmark`: 500-iter inference p50 `19.09 ms`, p95 `47.25 ms`, max `125.62 ms`; simulated attack burst `456.69 ms` (`192.74 ms` in `scripts/run_demo_e2e.py`). |
+| **Claim #6 (Vault Recovery)** | Hardened `agent/vault.py` timeout/redaction and labeled `DEMO_MODE=True` explicitly in UI/README/DEPLOYMENT (Phase 1, 3, 6) | **Verified (Demo Mode) / Live TX Unverified** | `test_enforcer_and_vault_safety` verifies `QmDemo...` + deterministic `0x...` log generation; live Polygon Amoy contract deploy remains optional/unexecuted without funded key. |
+| **Claim #7 (Enforcer Self-Suspension Bug)** | Added self-PID guard, baseline entropy `3.2`, `_initialized` guard, `DEMO_MODE=True` default (Phase 1, 3) | **Verified** | `test_enforcer_and_vault_safety` verifies `suspend_process(os.getpid()) is False` and safe simulated lockdown. |
+| **Claim #9 (MCP Forensics Tools)** | Removed `os.system("pip install mcp")`, added `resolve_safe_path()`, bounded reads, safe hashes, IPv6 port extraction (Phase 3) | **Verified (Security Suite)** | `tests/test_security.py` passes path-traversal, malformed, oversized, and IPv6 tests (`pytest` 22/22 pass). |
+| **Claim #13 (Frontend Dashboard & Console)** | Fixed JS template syntax errors, XSS `textContent`, `App.jsx` live `/api/v1/security/metrics` fetch + loading/empty/error states, mobile `@media (max-width: 768px)`, removed `src/App.css`, upgraded Vite `8.4.1` (Phase 1, 3, 5) | **Partially Verified (Static/Build OK; Live Browser Unattached)** | `oxlint` (`0` warnings/errors), `vite build` (`dist/` passes), `npm audit` (`0` vulns). Interactive Chrome DevTools on `localhost:8080` could not attach (`DevToolsActivePort` absent). |
+| **Claim #15 (`LICENSE`, `.gitignore`, Pinned Deps)** | Added MIT `LICENSE`, expanded `.gitignore`, pinned Python/Node versions, `CONTRIBUTING.md`, `DEPLOYMENT.md`, rewritten `README.md`, `scripts/run_demo_e2e.py` (Phase 3, 6) | **Verified** | All files present and `python -m scripts.run_demo_e2e` exits `0` in `~1.2 s`. |
+| **Security & Static Verification** | `bandit`, `mypy`, `pytest-cov`, `npm audit` (Phase 3, 4, 7) | **Verified (`pip-audit` offline caveat)** | `bandit -ll` (`0` Med/High), `mypy app ml` (`0` errors), `pytest` (`22 passed`, `78%` cov); `pip-audit` timed out reaching PyPI/OSV in sandbox. |
