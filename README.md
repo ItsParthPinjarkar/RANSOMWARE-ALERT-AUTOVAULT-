@@ -1,368 +1,287 @@
-<div align="center">
+# AutoVault — AI-Powered Ransomware Detection & Reversible Containment System
 
-<a href="https://github.com/ItsParthPinjarkar/ransomware-alert">
-  <img src="assets/hero-banner.svg" alt="AutoVault // Ransomware Alert — Animated Cyber Defense Hero Banner" width="100%" />
-</a>
+[![Branch](https://img.shields.io/badge/Branch-hack2skill--submission-00ffaa?style=for-the-badge)](https://github.com/ItsParthPinjarkar/RANSOMWARE-ALERT-AUTOVAULT-)
+[![Python](https://img.shields.io/badge/Python-3.12.10-blue?style=for-the-badge&logo=python)](requirements.txt)
+[![Tests](https://img.shields.io/badge/Pytest-22%20Passed%20(78%25%20Cov)-00c853?style=for-the-badge)](#testing--security-verification)
+[![Security](https://img.shields.io/badge/Bandit%20Medium%2FHigh-0%20Issues-00c853?style=for-the-badge)](#testing--security-verification)
+[![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
 
-<br/>
+> **Evidence & Safety Notice**: All metrics, benchmarks, and API behaviors documented in this README trace directly to executable code, tests, or reproducible CLI outputs in this repository (see [`CLAIMS.md`](CLAIMS.md)). Detection experiments use **100% synthetic/simulated file activity** (`ml/dataset.py`, `scripts/simulate_activity.py`). Live blockchain/IPFS calls and OS process suspension default to reversible simulation (`DEMO_MODE=True`).
 
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-00ffaa?style=for-the-badge&logo=python&logoColor=07090e&labelColor=0b1320)](pyproject.toml)
-[![TrueForge 2.0](https://img.shields.io/badge/Harness-TrueForge_2.0-00e5ff?style=for-the-badge&logo=probot&logoColor=07090e&labelColor=0b1320)](trueforge-agent.yaml)
-[![MCP Servers](https://img.shields.io/badge/MCP-4_Servers_%7C_23_Tools-c084fc?style=for-the-badge&logo=modelcontextprotocol&logoColor=07090e&labelColor=0b1320)](mcp-server/server.py)
-[![Subagents](https://img.shields.io/badge/Subagents-5_Parallel-ffcc00?style=for-the-badge&logo=dependabot&logoColor=07090e&labelColor=0b1320)](trueforge-agent.yaml)
-[![Sandbox](https://img.shields.io/badge/Sandbox-20_Daytona_Scripts-ff3366?style=for-the-badge&logo=docker&logoColor=ffffff&labelColor=0b1320)](sandbox-scripts/)
-[![Blockchain](https://img.shields.io/badge/Vault-Polygon_%2B_IPFS-00ffaa?style=for-the-badge&logo=polygon&logoColor=07090e&labelColor=0b1320)](contracts/AutoVaultRecovery.sol)
+---
 
-<p align="center">
-  <strong>Autonomous AI Security Operations Agent for Real-Time Ransomware Detection, Parallel Multi-Agent Forensics, Human-Gated Containment &amp; Blockchain Recovery</strong>
-</p>
+## 1. Overview
 
-<p align="center">
-  <a href="#-live-attack-simulation--telemetry">Live Telemetry</a> •
-  <a href="#%EF%B8%8F-architecture--signal-routing">Architecture</a> •
-  <a href="#-5-parallel-investigation-subagents">Subagents</a> •
-  <a href="#-7-step-human-approval-workflow">Approvals</a> •
-  <a href="#-23-mcp-tools-across-4-servers">MCP Tools</a> •
-  <a href="#-daytona-sandbox--20-defense-scripts">Sandbox</a> •
-  <a href="#-quick-start">Quick Start</a>
-</p>
+**AutoVault** is a local-first behavioral ransomware detection prototype paired with a real-time Security Operations Center (SOC) dashboard, an MCP forensics server, a hybrid policy/security RAG backend, and optional Web3/IPFS recovery hooks.
 
-<img src="assets/stats-hud.svg" alt="AutoVault System Capabilities HUD" width="100%" />
+Instead of relying solely on static file hashes, AutoVault monitors workspace file activity using three causal behavioral signals—**Shannon byte entropy**, **I/O velocity (events/min)**, and **suspicious extension churn**—and classifies windows with a trained **XGBoost + Isolation Forest** ensemble benchmarked against a transparent rule-based baseline.
 
-</div>
+For full transparency between implemented features, local simulation modes, and unverified external integrations, see [`CLAIMS.md`](CLAIMS.md).
 
-<img src="assets/divider-pulse.svg" alt="" width="100%" />
+---
 
-## 🚨 What Ransomware Alert Does
+## 2. Problem Statement & Proposed Solution
 
-Ransomware encrypts endpoints in minutes while traditional SOC pipelines take hours of manual triage. **Ransomware Alert** (powered by the **AutoVault** engine on **TrueForge 2.0**, `autovault-security-agent v3.0.0`) runs an autonomous defense loop:
+### Problem Statement
+Modern ransomware strains mutate signatures rapidly and encrypt local directories within seconds. Relying strictly on signature matching misses zero-day encryption bursts, while static heuristic thresholds struggle to separate legitimate high-entropy workloads (e.g., ZIP archive extraction or IDE build writes) from encryption behavior.
 
-1. **Monitors** file systems continuously via [`watchdog_monitor.py`](agent/watchdog_monitor.py) tracking Shannon entropy, I/O velocity, and extension churn.
-2. **Detects** anomalies in real time with [`ThreatBrain`](agent/brain.py) (`scikit-learn` `IsolationForest`, 100 estimators) across `NORMAL`, `ELEVATED`, `HIGH`, and `CRITICAL` tiers.
-3. **Investigates** threats concurrently by dispatching **5 specialized subagents** across process forensics, network C2 inspection, timeline reconstruction, MITRE threat hunting, and containment.
-4. **Gates Irreversible Actions** with a **7-step workflow & 10 risk-scored rules (`P1`–`P4`)** before suspending processes or blocking firewall traffic via [`enforcer.py`](agent/enforcer.py).
-5. **Preserves & Recovers** clean states through [`BlockchainVault`](agent/vault.py) using IPFS/Pinata snapshots and [`AutoVaultRecovery.sol`](contracts/AutoVaultRecovery.sol).
-6. **Visualizes Everything Live** over WebSockets (`ws://localhost:8765`) inside a zero-dependency Cyberpunk SOC Dashboard ([`dashboard_standalone.html`](dashboard/dashboard_standalone.html)).
+### Proposed Solution
+AutoVault implements a multi-stage behavioral telemetry and response loop inside an isolated workspace boundary:
+1. **Real-Time Telemetry Extraction (`agent/watchdog_monitor.py`)**: Scans the monitored folder safely (bounded reads up to 10 MB per file via `agent/security_utils.py`), computing rolling Shannon entropy, 60-second I/O velocity, and ransom-extension churn (`{'.locked', '.enc', '.crypt', '.crypted', '.ransom', '.wncry'}`).
+2. **ML Ensemble Scoring (`agent/brain.py`, `ml/`)**: Evaluates incoming telemetry frames with session-split trained **XGBoost** (supervised) and **Isolation Forest** (unsupervised anomaly detector trained strictly on benign sessions), sanitizing missing/malformed features and falling back safely to deterministic thresholds if model binaries are absent.
+3. **Live SOC Telemetry & Manual Override (`agent/main.py`, `dashboard/`)**: Streams WebSocket telemetry (`ws://localhost:8765`) to the SOC dashboard (`http://localhost:8080/dashboard/`), supporting manual snapshot, simulated attack trigger, reversible containment lockdown, and reset controls.
+4. **Reversible Containment & Audit Trail (`agent/enforcer.py`, `agent/vault.py`)**: In `DEMO_MODE=True`, containment never suspends host OS processes unintentionally (including explicit self-PID guards) and generates deterministic local mock IPFS CIDs and transaction receipts; optional live Pinata IPFS and Polygon Amoy Web3 RPC modes can be configured via `.env`.
+5. **FastAPI Security & Policy Knowledge Service (`app/main.py`)**: Exposes live ML benchmark/evaluation telemetry (`/api/v1/security/metrics`), validated document ingestion/hybrid BM25+TF-IDF retrieval (`/api/v1/ask`), and bounded observability request logs (`/api/v1/logs`).
 
-<img src="assets/divider-pulse.svg" alt="" width="100%" />
+---
 
-## ⚡ Live Attack Simulation & Telemetry
+## 3. Key Features (Verified Implementation Status)
 
-<div align="center">
-  <img src="assets/soc-live-simulation.gif" alt="AutoVault Live Kill-Chain Animation" width="100%" />
-  <br/><br/>
-  <img src="assets/telemetry-terminal.svg" alt="Real-Time Shannon Entropy Curve and Autonomous Incident Timeline" width="100%" />
-</div>
+| Feature | Implementation | Status |
+| :--- | :--- | :--- |
+| **Single-Command Unified Stack** | `python run.py` starts WS Agent (`:8765`), dual-stack IPv4/IPv6 Web UI (`:8080`), FastAPI (`:8000`) | **Verified** |
+| **Safe Shannon Entropy & Path Sandbox** | `agent/security_utils.py` (`resolve_safe_path`, 10 MB bounded file entropy) | **Verified** |
+| **Behavioral Watcher** | `agent/watchdog_monitor.py` (`FileWatcher`) tracks entropy, 60s I/O velocity, extension churn | **Verified** |
+| **Session-Split ML Ensemble** | `ml/dataset.py`, `ml/train.py`, `ml/evaluate.py`, `agent/brain.py` (`XGBoost` + `IsolationForest` + Rule baseline) | **Verified (Simulated Data)** |
+| **Real-Time SOC WebSocket Console** | `agent/main.py` (`ws://localhost:8765`) + `dashboard/` & `index.html` with Origin & payload size guards | **Verified (Protocol & Lint/Build)** |
+| **Reversible Containment (`DEMO_MODE`)** | `agent/enforcer.py` (self-PID guard) + `agent/vault.py` local snapshot/receipt simulation | **Verified (`DEMO_MODE=True`)** |
+| **FastAPI RAG + Security Metrics API** | `app/main.py` with schema validation, 404/422 JSON error handlers, `/api/v1/security/metrics` | **Verified** |
+| **MCP Security Forensics Server** | `mcp-server/server.py`, `forensics.py`, `threat_intel.py`, `network_monitor.py` | **Verified (Unit Security Tests)** |
+| **Live Polygon Amoy / Pinata Cloud Sync** | `contracts/AutoVaultRecovery.sol`, `agent/vault.py` (`DEMO_MODE=False`) | **Not Verified Live** (no funded testnet key) |
+| **Experimental Sandbox Modules** | `sandbox-scripts/*.py`, `scripts/generate_*.py` | **Experimental / Out of Core Path** |
 
-- **Entropy Spike Trigger:** `ENTROPY_THRESHOLD=7.8` and `IO_VELOCITY_THRESHOLD=50` in [`agent/config.py`](agent/config.py)
-- **Live WebSocket Telemetry:** [`agent/main.py`](agent/main.py) streams `telemetry`, `threat`, `lockdown`, and `log` frames to [`dashboard/dashboard.js`](dashboard/dashboard.js)
-- **Safe Attack Replay:** [`agent/ransim.py`](agent/ransim.py) simulates ransomware encryption inside `./test_vault` for testing and demos
+---
 
-<img src="assets/divider-pulse.svg" alt="" width="100%" />
-
-## 🏗️ Architecture & Signal Routing
-
-<div align="center">
-  <img src="assets/architecture-flow.svg" alt="AutoVault TrueForge Architecture and Live Data Flow" width="100%" />
-</div>
-
-<details>
-<summary><strong>📐 Interactive Mermaid Architecture Diagram (Click to Expand)</strong></summary>
+## 4. Architecture Diagram
 
 ```mermaid
-flowchart LR
-    FW["FileWatcher\n(watchdog_monitor.py)"] -->|"entropy / IO / churn"| TB["ThreatBrain\n(IsolationForest)"]
-    TB -->|"CRITICAL Alert"| TF["TrueForge 2.0 Harness\n(trueforge-agent.yaml v3.0.0)"]
+flowchart TB
+    Sim["Harmless Activity Simulator<br/>scripts/simulate_activity.py"] --> VaultDir["Monitored Workspace<br/>(./agent/test_vault)"]
+    VaultDir --> Watcher["FileWatcher Telemetry<br/>agent/watchdog_monitor.py<br/>Entropy + I/O Velocity + Ext Churn"]
+    Watcher --> Brain["ThreatBrain ML Ensemble<br/>agent/brain.py<br/>XGBoost + IsolationForest + Fallback"]
+    Brain --> AgentWS["AutoVault WebSocket Agent<br/>ws://localhost:8765<br/>(Origin &amp; Size Guards)"]
 
-    TF --> MCP1["autovault-mcp\n8 tools"]
-    TF --> MCP2["autovault-network\n5 tools"]
-    TF --> MCP3["autovault-forensics\n5 tools"]
-    TF --> MCP4["autovault-threat-intel\n5 tools"]
+    AgentWS -- "Telemetry &amp; Threat Alerts" --> SOC["Cyberpunk SOC Dashboard<br/>http://localhost:8080/dashboard/"]
+    SOC -- "Actions: simulate_attack / snapshot / lockdown / reset" --> AgentWS
 
-    TF -->|"max_concurrent: 5"| SW["5 Parallel Subagents"]
-    TF -->|"Code Mode"| SB["Daytona Sandbox\n20 Python Scripts"]
-    TF -->|"P1-P4 Gate"| ENF["Enforcer\n(suspend + netsh block)"]
-    TF -->|"CID + Lockdown"| CH["IPFS + AutoVaultRecovery.sol"]
-    FW -.->|"ws://localhost:8765"| UI["Cyberpunk SOC Dashboard"]
+    AgentWS -- "Threat Trigger / Manual Lockdown" --> Enforcer["Enforcer<br/>agent/enforcer.py<br/>(DEMO_MODE=True + Self-PID Guard)"]
+    AgentWS -- "Clean Snapshot" --> Vault["BlockchainVault<br/>agent/vault.py<br/>(Local Mock / Optional Pinata + Polygon Amoy)"]
+
+    FastAPI["FastAPI Backend (http://127.0.0.1:8000)<br/>app/main.py"] --> Metrics["/api/v1/security/metrics<br/>ml/metrics_report.json &amp; benchmark_report.json"]
+    FastAPI --> RAG["Hybrid BM25 + TF-IDF RRF Search<br/>/api/v1/documents, /search, /ask"]
+    MainUI["Main Console &amp; Studio<br/>index.html / src/App.jsx"] -- "HTTP JSON" --> FastAPI
+    MainUI -- "WebSocket" --> AgentWS
 ```
 
-</details>
+---
 
-### TrueForge Harness Capabilities (`trueforge-agent.yaml`)
+## 5. Tech Stack
 
-| Capability | Implementation in Repo | Source |
-| :--- | :--- | :--- |
-| **Model & Routing** | `gpt-4o` (`temperature: 0.1`, `max_tokens: 16384`) with `gpt-4o-mini` fallback | [`trueforge-agent.yaml`](trueforge-agent.yaml) |
-| **MCP Servers** | 4 MCP SDK v2 servers exposing **23 typed tools** | [`mcp-server/`](mcp-server/) |
-| **Parallel Subagents** | 5 specialized subagents (`max_concurrent: 5`) with scoped tool sets | [`trueforge-agent.yaml`](trueforge-agent.yaml) |
-| **Daytona Sandbox** | `python:3.10-slim` sandbox with Code Mode + **20 scripts** | [`sandbox-scripts/`](sandbox-scripts/) |
-| **Human Approvals** | 10 risk-scored rules (`P1`–`P4`) across a 7-step execution workflow | [`trueforge-agent.yaml`](trueforge-agent.yaml) |
-| **Dynamic Skills** | 4 conditional skill packs loaded by severity and investigation mode | [`skills/`](skills/) |
-| **Context Engineering** | Smart compaction (`preserve_recent: 30`), deferred tools (`>50`), sandbox offloading (`>10k` tokens) | [`trueforge-agent.yaml`](trueforge-agent.yaml) |
-| **Persistent Sessions** | SQLite-backed session state (`autovault-session`, auto-save every `30s`) | [`trueforge-agent.yaml`](trueforge-agent.yaml) |
-| **Generative UI** | 6 SOC templates (`threat_card`, `forensics_report`, `approval_request`, `system_status`, `investigation_panel`, `playbook_executor`) | [`sandbox-scripts/generative_ui.py`](sandbox-scripts/generative_ui.py) |
+- **Backend & Agent**: Python `3.12.10`, FastAPI `0.128.8`, Uvicorn `0.52.4`, Pydantic `2.12.5`, WebSockets `16.1.1`, `psutil` `7.2.2`, MCP `2.2.0`
+- **ML & Numerics**: `xgboost==3.4.1` (`n_jobs=1`), `scikit-learn==1.9.0` (`IsolationForest`, `StandardScaler`), `numpy==2.4.6`, `scipy==1.15.3`, `joblib==1.6.0`
+- **Frontend**: HTML5, CSS3, Vanilla ES Modules (`dashboard/dashboard.js`, `main.js`), Chart.js (CDN with local fallback guard), Vite `8.4.1`, React `19` (`src/App.jsx`), `oxlint`
+- **Testing & Security Tooling**: `pytest==9.1.1`, `pytest-cov==7.1.0`, `httpx==0.28.1`, `bandit`, `mypy==2.4.0`, `npm audit`
+- **Optional Smart Contract / Storage**: Solidity `AutoVaultRecovery.sol`, `web3==8.0.0`, Pinata IPFS REST API (`requests==2.32.5`)
 
-<img src="assets/divider-pulse.svg" alt="" width="100%" />
+---
 
-## 🤖 5 Parallel Investigation Subagents
+## 6. AI/ML Methodology & Verified Evaluation Results
 
-<div align="center">
-  <img src="assets/subagent-swarm.svg" alt="5 Parallel Investigation Subagents Swarm" width="100%" />
-</div>
+### Dataset Disclosure (100% Simulated)
+No public real-world ransomware kernel telemetry dataset is bundled or claimed. All training, validation, and test traces are **synthetically generated by [`ml/dataset.py`](ml/dataset.py)** (`generate_simulated_sessions(seed=42)`):
+- **Size**: `120` independent simulated file-activity sessions × `20` causal steps = **`2,400` rows** (`~42%–43%` attack rows overall).
+- **Classes**:
+  - `60` **Benign** sessions across normal office edits, bulk reads, compressed ZIP archival bursts (high entropy without `.locked` churn), and IDE build saves.
+  - `60` **Attack** sessions across fast burst encryption, stealth slow encryption, and extension-first churn archetypes.
+- **Anti-Leakage Split (`split_by_session`)**: Strict disjoint **session-level** split into `72` train (`1,440` rows, `42.01%` attack), `24` validation (`480` rows, `42.71%` attack), and `24` held-out test sessions (`480` rows: `272` benign, `208` attack; `43.33%` attack). Every feature at step `t` is strictly causal (`<= t`).
+- **Rule-Based Baseline (`ml/evaluate.py:rule_based_predict`)**: Flags an event when `extension_churn >= 3` or `entropy >= 7.8` or `(entropy >= 7.0 and io_velocity >= 50)`.
 
-| Subagent | Role | Assigned Tools | Skill Pack |
-| :--- | :--- | :--- | :--- |
-| `process-investigator` | Analyze suspicious processes, open files, and resource spikes | `investigate_process`, `analyze_file_iocs`, `check_known_malicious` | [`forensic-analysis`](skills/forensic-analysis/SKILL.md) |
-| `network-analyzer` | Detect C2 channels, suspicious ports, and traffic anomalies | `get_network_connections`, `get_network_io`, `get_listening_ports`, `analyze_network`, `check_suspicious_connections` | [`threat-hunting`](skills/threat-hunting/SKILL.md) |
-| `forensics-analyst` | Reconstruct modification timelines and diff snapshots | `analyze_file_deep`, `build_timeline`, `compare_snapshots`, `generate_forensic_report` | [`forensic-analysis`](skills/forensic-analysis/SKILL.md) |
-| `threat-hunter` | Hunt ransomware indicators and map MITRE ATT&amp;CK IDs | `scan_directory`, `analyze_directory_threats`, `detect_ransomware`, `get_mitre_technique` | [`threat-hunting`](skills/threat-hunting/SKILL.md) |
-| `incident-responder` | Coordinate snapshots, vault state, and final reports | `create_snapshot`, `get_vault_status`, `get_system_health`, `generate_forensic_report`, `generate_threat_report` | [`incident-response`](skills/incident-response/SKILL.md) |
+### Held-Out Test Set Metrics (Reproducible via `python -m ml.evaluate`)
 
-<img src="assets/divider-pulse.svg" alt="" width="100%" />
+Reproduce at any time with:
+```bash
+python -m ml.train
+python -m ml.evaluate
+```
 
-## ✅ 7-Step Human Approval Workflow
+Measured held-out test set results (`24` unseen sessions / `480` windows; saved in `ml/metrics_report.json`):
 
-<div align="center">
-  <img src="assets/approval-pipeline.svg" alt="7-Step Human-in-the-Loop Approval Pipeline" width="100%" />
-</div>
+| Model | Precision | Recall (TPR) | F1 Score | ROC-AUC | FPR | FNR | Confusion Matrix (`TN / FP / FN / TP`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Rule-Based Baseline** | `0.9724` | `0.8462` | `0.9049` | `0.9792` | `0.0184` | `0.1538` | `267 / 5 / 32 / 176` |
+| **Isolation Forest** *(benign-only train, thr=`0.07`)* | `0.9567` | **`0.9567`** | `0.9567` | `0.9815` | `0.0331` | **`0.0433`** | `263 / 9 / 9 / 199` |
+| **XGBoost Classifier** *(n_jobs=`1`, thr=`0.5`)* | **`0.9801`** | `0.9471` | **`0.9633`** | **`0.9949`** | **`0.0147`** | `0.0529` | **`268 / 4 / 11 / 197`** |
 
-<details>
-<summary><strong>🛡️ View All 10 Risk-Scored Approval Rules (P1–P4)</strong></summary>
+> Both **Isolation Forest** (`0.9567` F1) and **XGBoost** (`0.9633` F1) outperform the simple rule baseline (`0.9049` F1) on unseen held-out test sessions. Because the underlying dataset is simulated, these figures benchmark separability on modeled attack archetypes rather than real malware strains in the wild.
 
-| Severity | Action | Risk Score | Approval Required | Timeout | Auto-Deny |
-| :---: | :--- | :---: | :---: | :---: | :---: |
-| 🔴 **P1** | `execute_lockdown` | `90` | Yes (Justification required) | `30s` | No |
-| 🔴 **P1** | `terminate_process` | `75` | Yes (Justification required) | `60s` | No |
-| 🟠 **P2** | `block_network` | `60` | Yes (Justification required) | `120s` | No |
-| 🟠 **P2** | `isolate_system` | `55` | Yes (Justification required) | `90s` | No |
-| 🟠 **P2** | `restore_files` | `50` | Yes (Justification required) | `120s` | No |
-| 🟡 **P3** | `modify_firewall` | `30` | Yes | `300s` | Yes |
-| 🟡 **P3** | `install_security_tool` | `25` | Yes | `300s` | Yes |
-| 🟢 **P4** | `create_snapshot` | `10` | Auto-approved | — | — |
-| 🟢 **P4** | `generate_report` | `5` | Auto-approved | — | — |
-| 🟢 **P4** | `scan_directory` | `5` | Auto-approved | — | — |
+### Runtime Latency & Resource Benchmark (`python -m scripts.benchmark`)
 
-</details>
+Measured on `Windows-10-10.0.19045-SP0` (`8` logical CPU cores, `15.9 GB` RAM, Python `3.12.10`, saved in `ml/benchmark_report.json`):
+- **Single-Event Inference (`500` iterations)**: Mean `24.536 ms` · p50 `19.0903 ms` · p95 `47.2536 ms` · Max `125.6185 ms`
+- **End-to-End Simulated File Burst Detection (`FileWatcher` + `ThreatBrain`)**: `456.69 ms` (`192.74 ms` observed in `scripts/run_demo_e2e.py`)
+- **Process Memory (RSS)**: `164.50 MB` before load -> `165.09 MB` after 500 inferences (`~0.59 MB` delta)
 
-<img src="assets/divider-pulse.svg" alt="" width="100%" />
+---
 
-## 🔧 23 MCP Tools Across 4 Servers
+## 7. Detection Workflow
 
-<details>
-<summary><strong>1️⃣ Core Security — <code>autovault-mcp</code> (8 tools in <code>mcp-server/server.py</code>)</strong></summary>
+1. **Monitor**: `FileWatcher` initializes baseline entropy on `WATCH_FOLDER` (ignoring idle false alarms until activity occurs) and polls changes using bounded 10 MB reads.
+2. **Featurize**: Computes rolling `[entropy, io_velocity, extension_churn]` strictly from past/present events.
+3. **Sanitize & Infer**: `ThreatBrain.analyze()` clamps/replaces `NaN`, `Inf`, `None`, or out-of-range fields (returning `input_sanitized=True`), queries XGBoost + Isolation Forest (`n_jobs=1`), and assigns severity (`NORMAL`, `ELEVATED`, `HIGH`, `CRITICAL`) and action (`CONTINUE_MONITORING`, `INCREASE_MONITORING`, `INITIATE_LOCKDOWN`).
+4. **Respond & Audit**: In `DEMO_MODE=True`, triggers reversible lockdown logging and a deterministic local vault snapshot CID without terminating host processes.
 
-| Tool | Purpose |
-| :--- | :--- |
-| `scan_directory` | Scan directory for high-entropy files, suspicious extensions, and rapid edits |
-| `analyze_threat` | Run `IsolationForest` ML scoring on entropy, I/O velocity, and churn |
-| `analyze_file` | Compute file entropy and ransomware risk indicators |
-| `investigate_process` | Inspect process connections, open files, CPU, and memory |
-| `create_snapshot` | Create IPFS snapshot CID for immutable backup |
-| `get_vault_status` | Query blockchain vault state and latest CID/lockdowns |
-| `get_system_health` | Return overall CPU, memory, disk, and monitoring health |
-| `simulate_normal_activity` | Generate benign baseline files for controlled demonstrations |
+---
 
-</details>
-
-<details>
-<summary><strong>2️⃣ Network Monitor — <code>autovault-network</code> (5 tools in <code>mcp-server/network_monitor.py</code>)</strong></summary>
-
-| Tool | Purpose |
-| :--- | :--- |
-| `get_network_connections` | List active network connections across sockets |
-| `get_network_io` | Report network bytes/packets sent, received, and error counts |
-| `get_listening_ports` | Enumerate listening ports mapped to owning processes |
-| `analyze_network` | Analyze connection patterns for exfiltration or C2 anomalies |
-| `check_suspicious_connections` | Flag connections matching suspicious port lists |
-
-</details>
-
-<details>
-<summary><strong>3️⃣ Forensics — <code>autovault-forensics</code> (5 tools in <code>mcp-server/forensics.py</code>)</strong></summary>
-
-| Tool | Purpose |
-| :--- | :--- |
-| `analyze_file_deep` | Generate MD5/SHA1/SHA256 hashes, chunk entropy maps, and full metadata |
-| `build_timeline` | Reconstruct chronological file modification timeline |
-| `detect_ransomware` | Detect mass encryption signatures across target directories |
-| `compare_snapshots` | Diff pre-incident and post-incident snapshots |
-| `generate_forensic_report` | Compile a structured digital forensics report |
-
-</details>
-
-<details>
-<summary><strong>4️⃣ Threat Intelligence — <code>autovault-threat-intel</code> (5 tools in <code>mcp-server/threat_intel.py</code>)</strong></summary>
-
-| Tool | Purpose |
-| :--- | :--- |
-| `analyze_file_iocs` | Scan files for indicators of compromise (IOCs) |
-| `analyze_directory_threats` | Assess directory-wide threat indicators |
-| `get_mitre_technique` | Look up MITRE ATT&amp;CK technique mappings (e.g. `T1486`) |
-| `check_known_malicious` | Match MD5/SHA256 hashes against known malicious signatures |
-| `generate_threat_report` | Produce comprehensive threat intelligence summary and recommendations |
-
-</details>
-
-<img src="assets/divider-pulse.svg" alt="" width="100%" />
-
-## 🧪 Daytona Sandbox & 20 Defense Scripts
-
-<div align="center">
-  <img src="assets/innovations-matrix.svg" alt="13 Next-Gen Defense Modules Constellation" width="100%" />
-</div>
-
-<details>
-<summary><strong>📜 View All 20 Python Scripts in <code>sandbox-scripts/</code></strong></summary>
-
-| Category | Script | Capability |
-| :--- | :--- | :--- |
-| **Core Analysis** | [`entropy_analyzer.py`](sandbox-scripts/entropy_analyzer.py) | Shannon entropy calculation and byte-distribution maps |
-| **Core Analysis** | [`log_analyzer.py`](sandbox-scripts/log_analyzer.py) | Security event log pattern matching |
-| **Core Analysis** | [`report_generator.py`](sandbox-scripts/report_generator.py) | Automated forensic and incident report synthesis |
-| **Core Analysis** | [`code_mode_orchestrator.py`](sandbox-scripts/code_mode_orchestrator.py) | Chain multiple MCP tool calls inside a single sandbox run |
-| **Core Analysis** | [`generative_ui.py`](sandbox-scripts/generative_ui.py) | Render interactive threat cards, timelines, and approval panels |
-| **Core Analysis** | [`predictive_analyzer.py`](sandbox-scripts/predictive_analyzer.py) | Pattern-based threat trajectory prediction |
-| **Core Analysis** | [`playbook_executor.py`](sandbox-scripts/playbook_executor.py) | Step-by-step automated incident response playbooks |
-| **Next-Gen AI** | [`self_healing.py`](sandbox-scripts/self_healing.py) | Automated file restoration from blockchain-verified IPFS snapshots |
-| **Next-Gen AI** | [`red_team.py`](sandbox-scripts/red_team.py) | Autonomous AI Red Team vs Blue Team adversarial simulations |
-| **Next-Gen AI** | [`nl_threat_intel.py`](sandbox-scripts/nl_threat_intel.py) | Natural-language threat intelligence querying |
-| **Next-Gen AI** | [`self_learning.py`](sandbox-scripts/self_learning.py) | Post-incident adaptive security model evolution |
-| **Next-Gen AI** | [`predictive_defense.py`](sandbox-scripts/predictive_defense.py) | Early-warning pre-encryption ransomware defense |
-| **Next-Gen AI** | [`agent_memory.py`](sandbox-scripts/agent_memory.py) | Episodic, semantic, procedural, and working agent memory |
-| **Next-Gen AI** | [`digital_twin.py`](sandbox-scripts/digital_twin.py) | Virtual environment replica for safe defense validation |
-| **Next-Gen AI** | [`federated_learning.py`](sandbox-scripts/federated_learning.py) | Privacy-preserving multi-node threat learning |
-| **Next-Gen AI** | [`knowledge_graph.py`](sandbox-scripts/knowledge_graph.py) | Semantic graph reasoning over threat indicators |
-| **Next-Gen AI** | [`adversarial_robustness.py`](sandbox-scripts/adversarial_robustness.py) | Hardening detection pipelines against adversarial evasion |
-| **Next-Gen AI** | [`recursive_self_improvement.py`](sandbox-scripts/recursive_self_improvement.py) | Automated iterative optimization of defense heuristics |
-| **Next-Gen AI** | [`collective_intelligence.py`](sandbox-scripts/collective_intelligence.py) | Multi-agent consensus and swarm threat evaluation |
-| **Next-Gen AI** | [`neuromorphic_security.py`](sandbox-scripts/neuromorphic_security.py) | Spiking-neural-network inspired ultra-low-latency detection |
-
-</details>
-
-<img src="assets/divider-pulse.svg" alt="" width="100%" />
-
-## 🚀 Quick Start
-
-<div align="center">
-  <img src="assets/quickstart-terminal.svg" alt="Quick Start CLI Execution" width="100%" />
-</div>
+## 8. Installation, Configuration & Quick Start
 
 ### 1. Clone & Install Dependencies
+
 ```bash
-git clone https://github.com/ItsParthPinjarkar/ransomware-alert.git
-cd ransomware-alert
+git clone -b hack2skill-submission https://github.com/ItsParthPinjarkar/RANSOMWARE-ALERT-AUTOVAULT-.git
+cd RANSOMWARE-ALERT-AUTOVAULT-
 
-# Agent & MCP server Python dependencies
-pip install -r agent/requirements.txt
-pip install -r mcp-server/requirements.txt
+python -m venv .venv
+# Linux/macOS: source .venv/bin/activate
+# Windows PowerShell: .\.venv\Scripts\Activate.ps1
 
-# Frontend / dashboard tooling
+pip install -r requirements.txt
 npm install
 ```
 
-### 2. Run Interactive Demos
+### 2. Configure Environment
+
 ```bash
-# Core TrueForge workflow (monitoring -> simulation -> lockdown -> IPFS recovery)
-python demo.py
-
-# End-to-end TrueForge showcase (5 subagents, sandbox, approval workflow, reporting)
-python demo_advanced.py
-
-# Next-gen defense modules showcase
-python demo_innovation.py
-
-# Full orchestration showcase
-python demo_mega.py
+cp .env.example .env
 ```
 
-### 3. Launch Live Agent & Cyberpunk SOC Dashboard
+All defaults in `.env.example` keep `DEMO_MODE=True` and bind services strictly to `localhost` / `127.0.0.1`. See [`DEPLOYMENT.md`](DEPLOYMENT.md) for variable details.
+
+### 3. Train Local Model Weights & Run End-to-End Demo (< 10 seconds)
+
 ```bash
-# Terminal 1: Start the monitoring agent + WebSocket server (ws://localhost:8765)
-cd agent
-python main.py
-```
-Then open [`dashboard/dashboard_standalone.html`](dashboard/dashboard_standalone.html) directly in your browser (zero dependencies), or launch the TrueForge setup via [`setup-trueforge.sh`](setup-trueforge.sh):
-```bash
-bash setup-trueforge.sh
+python -m ml.train
+python -m scripts.run_demo_e2e
 ```
 
-### 4. Search API, Evaluation Suite & Docker Stack
-```bash
-# Install package & dev tools, run pytest & evaluation suite (via Makefile)
-make install
-make test
-make eval
+### 4. Start the Full Stack with One Command
 
-# Or start the FastAPI backend & React UI via Docker Compose
-docker compose up --build
+```bash
+python run.py
 ```
 
-<img src="assets/divider-pulse.svg" alt="" width="100%" />
+This launches:
+- **WebSocket Security Agent**: `ws://localhost:8765`
+- **Cyberpunk SOC Dashboard**: `http://localhost:8080/dashboard/`
+- **Main Console / RAG UI**: `http://localhost:8080/`
+- **FastAPI Backend & OpenAPI Docs**: `http://127.0.0.1:8000/docs`
 
-## 📁 Project Structure
+> For a single-file offline preview of the Cyberpunk SOC UI (runs UI simulation mode without needing the agent running), open [`dashboard/dashboard_standalone.html`](dashboard/dashboard_standalone.html) in any browser.
+
+---
+
+## 9. API & WebSocket Reference
+
+### FastAPI REST Endpoints (`http://127.0.0.1:8000`)
+
+All HTTP `400`/`404`/`422`/`500` responses return structured JSON (`{"detail": ..., "error": {"code": <int>, "message": <str>, ...}}`).
+
+| Method & Path | Purpose | Request Body / Query Params | Success (`200`) / Error Status Codes |
+| :--- | :--- | :--- | :--- |
+| `GET /` | Service discovery metadata | _None_ | `200` JSON service/docs/health URLs |
+| `GET /health` | Service liveness check | _None_ | `200` `HealthCheckResponse` (`status`, `version`) |
+| `GET /api/v1/workspaces` | List knowledge workspaces | _None_ | `200` `List[Workspace]` (pre-seeded with `ws_default`) |
+| `POST /api/v1/workspaces` | Create workspace | `{"name": str (1..120), "description"?: str (<=500)}` | `200` `Workspace`; `422` validation error |
+| `POST /api/v1/documents` | Ingest & chunk document | `{"workspace_id": str, "filename": str, "content": str (<=500k), "file_type": "txt"\|"md"\|"pdf"\|"json"\|"csv"\|"log"}` | `200` `{"doc_id", "filename", "chunks_created", "workspace_id"}`; `400` empty chunks; `404` unknown workspace; `422` traversal filename / invalid input |
+| `POST /api/v1/search` | Hybrid / BM25 / Vector search | `{"workspace_id": str, "query": str (1..1000), "search_type": "hybrid"\|"vector"\|"bm25", "top_k": int (1..20)}` | `200` `List[SearchResultChunk]`; `404` unknown workspace; `422` invalid input |
+| `POST /api/v1/ask` | Extractive grounded QA + citations | `GroundedAnswerRequest` (same shape as `/search`) | `200` `GroundedAnswerResponse`; `404` unknown workspace; `422` invalid input |
+| `GET /api/v1/logs` | Query observability trace logs | Query param `limit` (`1..500`, default `50`) | `200` `List[SystemLogEntry]` (`deque` capped at 1,000); `422` invalid `limit` |
+| `GET /api/v1/security/metrics` | Latest verified ML eval & latency JSON | _None_ | `200` `{"ml_evaluation": ..., "benchmark": ...}`; `404` if `ml/metrics_report.json` missing |
+
+### WebSocket Agent Protocol (`ws://localhost:8765`)
+
+- **Client -> Agent Actions** (max `4 KB` JSON payload; origin-checked against `ALLOWED_ORIGINS`; requires optional `token` field if `WS_AUTH_TOKEN` is set):
+  - `{"action": "simulate_attack"}` — triggers harmless `.locked` test burst inside `WATCH_FOLDER`.
+  - `{"action": "manual_snapshot"}` — triggers a vault snapshot and emits a `vault` message.
+  - `{"action": "lockdown"}` — executes containment in `DEMO_MODE` (`enforcer` + `vault`) and emits `lockdown`.
+  - `{"action": "reset"}` — resets agent threat state, recreates clean sandbox sample files, and emits `status`.
+- **Agent -> Client Broadcasts**: JSON frames with `"type"` in `{"status", "telemetry", "threat", "vault", "lockdown", "error"}`.
+
+---
+
+## 10. Testing & Security Verification
+
+Run the full verification suite:
+
+```bash
+# Unit, API, ML pipeline, FileWatcher, WebSocket, and Security tests + Coverage
+python -m pytest --cov=agent --cov=app --cov=ml --cov=eval --cov=scripts --cov-report=term-missing -v
+
+# Reproducible activity generator & full E2E pipeline
+python -m scripts.simulate_activity --folder ./agent/test_vault --mode mixed --seed 42
+python -m scripts.run_demo_e2e
+
+# RAG retrieval/faithfulness threshold check
+python -m eval.run_eval
+
+# Static security scan & type checks
+python -m bandit -r agent/ app/ mcp-server/ ml/ scripts/ run.py -ll
+python -m mypy app ml
+
+# Frontend lint, production bundle & vulnerability audit
+npm run lint
+npm run build
+npm audit
+```
+
+**Latest Verified Results**:
+- `pytest`: **22 passed** (`78%` line coverage across `agent/`, `app/`, `ml/`, `eval/`, `scripts/`, `1,478` statements)
+- `eval.run_eval`: **PASS** (`Recall@5 1.0000`, `Faithfulness 0.8983`, `Citation Accuracy 1.0000`, `p95 Latency 0.00ms` across `4` golden queries)
+- `bandit -r ... -ll`: **0 Medium / 0 High** severity issues across `3,018` lines
+- `mypy app ml`: **0 errors** across `11` source files
+- `npm run lint` (`oxlint`): **0 warnings, 0 errors** across `6` files
+- `npm run build` (`vite build`): **PASS** (`dist/` built cleanly in `~229 ms`)
+- `npm audit`: **0 vulnerabilities** (after upgrading Vite to `8.4.1`)
+- `pip-audit`: _Blocked / timed out on external PyPI/OSV network lookup in the sandbox environment._
+
+---
+
+## 11. Sample Output from Actual Run (`python -m scripts.run_demo_e2e`)
 
 ```text
-ransomware-alert/
-├── agent/                         # Core real-time monitoring & response agent
-│   ├── main.py                    # WebSocket telemetry server & defense loop
-│   ├── brain.py                   # IsolationForest ML anomaly detector
-│   ├── watchdog_monitor.py        # Entropy, I/O velocity & extension churn watcher
-│   ├── enforcer.py                # Process suspension & Windows firewall lockdown
-│   ├── vault.py                   # IPFS / Pinata snapshots & Polygon contract client
-│   ├── ransim.py                  # Safe ransomware behavior simulator
-│   └── config.py                  # Environment-driven configuration
-├── mcp-server/                    # 4 MCP SDK v2 Servers (23 Tools)
-│   ├── server.py                  # autovault-mcp (8 core security tools)
-│   ├── network_monitor.py         # autovault-network (5 network tools)
-│   ├── forensics.py               # autovault-forensics (5 forensic tools)
-│   ├── threat_intel.py            # autovault-threat-intel (5 threat-intel tools)
-│   └── SKILL.md                   # Core security monitoring skill
-├── skills/                        # Conditional TrueForge skill packs
-│   ├── incident-response/SKILL.md
-│   ├── threat-hunting/SKILL.md
-│   └── forensic-analysis/SKILL.md
-├── sandbox-scripts/               # 20 Daytona sandbox analysis & AI defense scripts
-├── dashboard/                     # Cyberpunk SOC Dashboard (standalone & modular)
-├── contracts/                     # Solidity recovery contract (AutoVaultRecovery.sol) & deploy.js
-├── app/                           # FastAPI Hybrid Search + Grounded Citation backend
-├── eval/                          # Retrieval & grounding evaluation runner
-├── src/                           # Vite + React frontend workspace
-├── tests/                         # Pytest API & pipeline tests
-├── assets/                        # Animated SVGs & live simulation GIF for README
-├── trueforge-agent.yaml           # TrueForge 2.0 Agent definition (v3.0.0)
-├── setup-trueforge.sh             # Automated setup script
-├── Makefile                       # install, run, test, lint, format, eval, docker targets
-├── Dockerfile & docker-compose.yml
-└── demo*.py                       # demo.py, demo_advanced.py, demo_innovation.py, demo_mega.py
+[1/5] Loaded model artifact: threat_models_v1.joblib
+      Brain active: XGBoost+IsolationForest (xgb_thr=0.5, iso_thr=0.07)
+[2/5] Simulating benign workspace activity in sandbox: autovault_e2e_410m70p3
+      Benign files=8 | entropy=4.72 | io_vel=8 | churn=0 | verdict=NORMAL (xgb_prob=0.0009)
+[3/5] Simulating high-entropy ransomware-pattern burst (harmless .locked test files)...
+      Attack files=6 | entropy=7.83 | io_vel=14 | churn=6 | verdict=CRITICAL (xgb_prob=0.9988, detect_time=192.74 ms)
+[4/5] Taking reversible vault snapshot & logging audit trail (DEMO_MODE)...
+      Snapshot CID=QmDemo5ae01b5e6b9a3b83d3c5 | Demo TX=0xeca570f5888e5d2d4eb2f88dc1676a45cc01e1fae6afcc05e31743c9fbd27656 | Enforcer={'suspended': True, 'network_blocked': True, 'pid': 9624, 'cid': 'QmDemo5ae01b5e6b9a3b83d3c5', 'simulated': True}
+[5/5] E2E demo completed cleanly in 1208.2 ms.
 ```
 
-<details>
-<summary><strong>⚙️ Environment Variables & CI / Code Review Configuration</strong></summary>
+> **Note on Browser Visual Verification**: Interactive Chrome DevTools click-through against `http://localhost:8080/` requires an active Chrome session with `chrome://inspect/#remote-debugging` enabled and could not attach inside the headless CLI workspace (`DevToolsActivePort` absent). Server startup (`python run.py` binding `:8765`, `:8080`, `:8000`), `vite build`, `oxlint`, inline HTML script parsing, and Python WebSocket/FastAPI protocol integration tests all pass cleanly.
 
-### Environment Variables ([`agent/config.py`](agent/config.py) & [`contracts/.env.example`](contracts/.env.example))
-```bash
-WATCH_FOLDER=./test_vault
-ENTROPY_THRESHOLD=7.8
-IO_VELOCITY_THRESHOLD=50
-WS_HOST=localhost
-WS_PORT=8765
-PINATA_API_KEY=
-PINATA_SECRET=
-RPC_URL=https://rpc-amoy.polygon.technology
-CONTRACT_ADDRESS=
-PRIVATE_KEY=
-DEMO_MODE=True
-```
+---
 
-### Automated CI & Code Review
-- **CI Workflow:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
-- **PR-Agent / Qodo Review:** [`.github/workflows/pr-agent.yml`](.github/workflows/pr-agent.yml) & [`.pr_agent.toml`](.pr_agent.toml)
-- **Setup & Guidelines:** [`QODO_SETUP.md`](QODO_SETUP.md) & [`CONTRIBUTING.md`](CONTRIBUTING.md)
+## 12. Limitations & Future Scope
 
-</details>
+### Current Limitations
+- **Simulated ML Dataset**: `ml/dataset.py` uses synthetic parametric traces; real-world ransomware benchmarks (e.g., against kernel/ETW traces or safe malware corpora in a detonated lab VM) have not yet been executed.
+- **Polling Directory Monitor**: `agent/watchdog_monitor.py` polls workspace directories rather than hooking OS kernel minifilter / eBPF / ETW events, introducing sub-second polling delay (~190–460 ms in tests).
+- **Local-First Single-Node State**: FastAPI workspace/chunk storage is in-memory (`app/main.py`) and Vault/IPFS/Polygon runs in `DEMO_MODE=True` by default until funded testnet keys and Pinata credentials are provisioned.
+- **No End-to-End Live Browser Click-Through in Automated CI**: UI behavior is verified via static build/lint and backend WS/REST tests rather than Playwright browser automation yet.
 
-<br/>
+### Future Scope
+- Replace synthetic traces with labeled benign vs ransomware file-I/O telemetry collected inside an isolated malware detonation sandbox.
+- Add kernel-level telemetry collectors (Windows ETW / Linux eBPF `fanotify`) alongside the portable directory watcher.
+- Deploy `contracts/AutoVaultRecovery.sol` to Polygon Amoy testnet and publish verified transaction proofs.
+- Add automated Playwright end-to-end UI tests covering full desktop and mobile button flows against live `run.py`.
 
-<div align="center">
-  <img src="assets/footer-wave.svg" alt="AutoVault // Ransomware Alert — Autonomous Cyber Defense" width="100%" />
-</div>
+---
+
+## License & Project Governance
+
+- [`CLAIMS.md`](CLAIMS.md) — Explicit feature & metric verification ledger
+- [`DEPLOYMENT.md`](DEPLOYMENT.md) — Environment, Vite build, FastAPI & Hardhat deployment steps
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — Development workflow & security checks
+- [`LICENSE`](LICENSE) — MIT License

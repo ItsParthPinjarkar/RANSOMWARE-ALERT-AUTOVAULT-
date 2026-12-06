@@ -1,14 +1,44 @@
+# Dependencies & Node build artifacts
 node_modules/
 dist/
-.env
-.env.local
+build/
+
+# Python virtual environments & bytecode
+venv/
+.venv/
+env/
+ENV/
 __pycache__/
-*.pyc
-*.pyo
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Test, coverage, and static analysis caches
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
-*.egg-info/
-.vite/
+.coverage
+htmlcov/
+bandit-report.json
 
+# Environment & secrets
+.env
+.env.*
+!.env.example
+contracts/.env
+!.env.example
+
+# Generated ML binary weights & local sandbox state
+ml/artifacts/*.joblib
+ml/artifacts/*.pkl
+*.joblib
+test_vault/
+agent/test_vault/
+temp/
+*.tmp
+
+# Tooling / IDE
+.vite/
 .vercel
+.DS_Store
+Thumbs.db
