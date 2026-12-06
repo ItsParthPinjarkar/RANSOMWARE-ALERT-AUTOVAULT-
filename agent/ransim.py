@@ -6,6 +6,13 @@ import datetime
 
 def setup_test_vault(folder):
     os.makedirs(folder, exist_ok=True)
+    # Remove artifacts from previous simulations so the demo can be re-run cleanly
+    for entry in os.scandir(folder):
+        if entry.is_file() and entry.name.endswith('.locked'):
+            try:
+                os.remove(entry.path)
+            except OSError:
+                pass
     files = [
         "README.txt", "document.docx", "report.pdf",
         "config.json", "keys.txt", "database.sql",

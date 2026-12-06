@@ -1,15 +1,4 @@
 /* =============================================
-   GEIST PIXEL CIRCLE — local font face
-   ============================================= */
-@font-face {
-  font-family: "Geist Pixel Circle";
-  src: url("fonts/GeistPixel-Circle.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-/* =============================================
    CSS VARIABLES
    ============================================= */
 :root {
@@ -24,7 +13,7 @@
   --trust-border: rgba(255, 255, 255, 0.4);
   --trust-text: #c4c2c3;
   --font-sans: "Inter", "Segoe UI", system-ui, sans-serif;
-  --font-display: "BubbledotICG-FinePos", "Geist Pixel Circle", monospace;
+  --font-display: "BubbledotICG-FinePos", monospace;
   --trust-size: clamp(36px, 4.5vw, 42px);
   --accent-ok: #00ffaa;
   --accent-danger: #ff3366;

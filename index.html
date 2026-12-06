@@ -56,7 +56,7 @@
         <div class="header__desktop">
           <!-- Logo -->
           <a href="#" class="logo" id="logoBtn" aria-label="Home">
-            <img src="assets/logo.webp" alt="" width="52" height="52" class="logo__img" />
+            <img src="public/favicon.svg" alt="AutoVault Logo" width="52" height="52" class="logo__img" />
           </a>
 
           <!-- Nav Pill -->
@@ -77,7 +77,7 @@
         <!-- Mobile Header -->
         <div class="header__mobile">
           <a href="#" class="logo logo--mobile" aria-label="Home">
-            <img src="assets/logo.webp" alt="" width="52" height="52" class="logo__img" />
+            <img src="public/favicon.svg" alt="AutoVault Logo" width="52" height="52" class="logo__img" />
           </a>
 
           <button
@@ -203,19 +203,19 @@
           <div class="status-strip">
             <div class="status-card">
               <span class="status-card__label">AGENT DAEMON STATUS</span>
-              <div class="status-card__val"><span class="dot dot--ok" id="socDot"></span> <span id="agentConnStatus">ONLINE (SIMULATION MODE)</span></div>
+              <div class="status-card__val"><span class="dot dot--warn" id="socDot"></span> <span id="agentConnStatus">CONNECTING...</span></div>
             </div>
             <div class="status-card">
               <span class="status-card__label">AI ANOMALY SCORE</span>
-              <div class="status-card__val text-ok" id="socScoreVal">0.08 (SAFE)</div>
+              <div class="status-card__val text-ok" id="socScoreVal">—</div>
             </div>
             <div class="status-card">
               <span class="status-card__label">ENTROPY ANOMALY BOUND</span>
               <div class="status-card__val text-warn">7.8 / 8.0</div>
             </div>
             <div class="status-card">
-              <span class="status-card__label">KILL SWITCH LATENCY</span>
-              <div class="status-card__val text-accent">&lt; 180ms</div>
+              <span class="status-card__label">WATCHER POLL INTERVAL</span>
+              <div class="status-card__val text-accent">200ms</div>
             </div>
           </div>
 
@@ -226,7 +226,7 @@
             <div class="glass-card">
               <div class="glass-card__header">
                 <span><i class="fa-solid fa-chart-line text-accent"></i> REAL-TIME SHANNON ENTROPY</span>
-                <span class="pill pill--warn" id="socEntropyVal">3.24</span>
+                <span class="pill pill--warn" id="socEntropyVal">—</span>
               </div>
               <div class="glass-card__body glass-card__body--chart">
                 <canvas id="entropyCanvas"></canvas>
@@ -241,7 +241,7 @@
             <div class="glass-card">
               <div class="glass-card__header">
                 <span><i class="fa-solid fa-gauge-high text-info"></i> FILE I/O OPERATIONS / SEC</span>
-                <span class="pill pill--info" id="socIoVal">12/s</span>
+                <span class="pill pill--info" id="socIoVal">—</span>
               </div>
               <div class="glass-card__body glass-card__body--chart">
                 <canvas id="ioCanvas"></canvas>
@@ -287,9 +287,9 @@
               <div class="glass-card__header"><span>POLYGON AMOY BLOCKCHAIN VAULT</span></div>
               <div class="glass-card__body glass-card__body--kv">
                 <div class="kv"><span class="kv-key">Network:</span><span class="kv-val text-ok">Polygon Amoy Testnet (ChainId 80002)</span></div>
-                <div class="kv"><span class="kv-key">Latest IPFS CID:</span><span class="kv-val kv-val--code" id="socCid">QmInitialCleanState_v1</span></div>
-                <div class="kv"><span class="kv-key">Contract Address:</span><span class="kv-val kv-val--code">0x742d35Cc6634C0532925a3b844Bc454e4438f44e</span></div>
-                <div class="kv"><span class="kv-key">Last TX Hash:</span><span class="kv-val kv-val--code" id="socTx">0x9f8a...32b1</span></div>
+                <div class="kv"><span class="kv-key">Latest IPFS CID:</span><span class="kv-val kv-val--code" id="socCid">Awaiting snapshot...</span></div>
+                <div class="kv"><span class="kv-key">Mode / Contract:</span><span class="kv-val kv-val--code" id="socContract">Demo Vault (set CONTRACT_ADDRESS for live)</span></div>
+                <div class="kv"><span class="kv-key">Last TX Hash:</span><span class="kv-val kv-val--code" id="socTx">—</span></div>
               </div>
             </div>
 
@@ -548,27 +548,27 @@ contract AutoVaultRecovery {
 
       <!-- ===== STATS FOOTER ===== -->
       <footer class="stats">
-        <!-- Stat 1: Kill Switch Response Time -->
+        <!-- Stat 1: Watcher Poll Interval -->
         <div class="stat anim" style="--d: 0.5s">
-          <span class="stat__icon" aria-hidden="true">&lt;</span>
+          <span class="stat__icon" aria-hidden="true">&gt;</span>
           <span class="stat__value" data-target="200" data-suffix="ms" data-decimals="0" data-duration="1500" data-delay="480">0ms</span>
-          <span class="stat__label">Kill Switch Response</span>
+          <span class="stat__label">Watcher Poll Interval</span>
         </div>
-        <!-- Stat 2: Behavioral Detection Accuracy -->
+        <!-- Stat 2: ML Feature Signals -->
         <div class="stat anim" style="--d: 0.58s">
-          <span class="stat__icon" aria-hidden="true">%</span>
-          <span class="stat__value" data-target="99.97" data-suffix="%" data-decimals="2" data-duration="1580" data-delay="570">0%</span>
-          <span class="stat__label">Detection Accuracy</span>
+          <span class="stat__icon" aria-hidden="true">#</span>
+          <span class="stat__value" data-target="3" data-suffix="" data-decimals="0" data-duration="1580" data-delay="570">0</span>
+          <span class="stat__label">Behavioral Signals</span>
         </div>
-        <!-- Stat 3: Autonomous Monitoring -->
+        <!-- Stat 3: MCP Security Tools -->
         <div class="stat anim" style="--d: 0.66s">
           <span class="stat__icon" aria-hidden="true">*</span>
-          <span class="stat__value" data-target="24" data-suffix="/7" data-decimals="0" data-duration="1660" data-delay="660">0/7</span>
-          <span class="stat__label">Autonomous Guard</span>
+          <span class="stat__value" data-target="23" data-suffix="" data-decimals="0" data-duration="1660" data-delay="660">0</span>
+          <span class="stat__label">MCP Security Tools</span>
         </div>
         <!-- Stat 4: Entropy Anomaly Threshold -->
         <div class="stat anim" style="--d: 0.74s">
-          <span class="stat__icon" aria-hidden="true">#</span>
+          <span class="stat__icon" aria-hidden="true">H</span>
           <span class="stat__value" data-target="7.8" data-suffix="" data-decimals="1" data-duration="1740" data-delay="750">0.0</span>
           <span class="stat__label">Entropy Threshold</span>
         </div>

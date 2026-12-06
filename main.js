@@ -160,8 +160,8 @@
 
     const MAX_POINTS = 25;
     const dummyLabels = Array.from({ length: MAX_POINTS }, (_, i) => `${MAX_POINTS - i}s ago`);
-    const initialEntropy = Array.from({ length: MAX_POINTS }, () => 3.0 + Math.random() * 0.8);
-    const initialIO = Array.from({ length: MAX_POINTS }, () => Math.floor(5 + Math.random() * 8));
+    const initialEntropy = Array(MAX_POINTS).fill(null);
+    const initialIO = Array(MAX_POINTS).fill(null);
 
     const chartOpts = {
       responsive: true,
@@ -245,7 +245,11 @@
     const timeStr = new Date().toTimeString().split(" ")[0];
     const div = document.createElement("div");
     div.className = `log-row log-row--${type}`;
-    div.innerHTML = `<span style="color:#8e8e8e">[${timeStr}]</span> ${msg}`;
+    const tsSpan = document.createElement("span");
+    tsSpan.style.color = "#8e8e8e";
+    tsSpan.textContent = `[${timeStr}] `;
+    div.appendChild(tsSpan);
+    div.appendChild(document.createTextNode(String(msg ?? "")));
     logContainer.appendChild(div);
     logContainer.scrollTop = logContainer.scrollHeight;
   }
@@ -302,11 +306,22 @@
           const data = JSON.parse(evt.data);
           if (data.type === "telemetry") {
             updateTelemetry(data.entropy, data.io_velocity);
+            const scoreEl = document.getElementById("socScoreVal");
+            if (scoreEl && data.anomaly_score !== undefined) {
+              scoreEl.textContent = `${Number(data.anomaly_score).toFixed(2)} (${data.threat_level || "NORMAL"})`;
+            }
+          } else if (data.type === "log") {
+            appendLog(data.message, data.level ? data.level.toLowerCase() : "info");
           } else if (data.type === "threat") {
             triggerThreatModal(data.entropy, data.io_velocity, data.process, data.pid);
           } else if (data.type === "lockdown") {
+            threatPopup?.setAttribute("hidden", "");
             appendLog(`[LOCKDOWN ENFORCED] Process suspended. IPFS CID: ${data.cid}`, "lockdown");
-            document.getElementById("socCid").textContent = data.cid;
+            if (data.cid) document.getElementById("socCid").textContent = data.cid;
+            if (data.tx_hash) document.getElementById("socTx").textContent = data.tx_hash;
+          } else if (data.type === "vault") {
+            if (data.cid) document.getElementById("socCid").textContent = data.cid;
+            if (data.tx_hash) document.getElementById("socTx").textContent = data.tx_hash;
           }
         } catch (e) {}
       };
@@ -314,7 +329,7 @@
       ws.onclose = () => {
         isWsConnected = false;
         document.getElementById("socDot").className = "dot dot--warn";
-        document.getElementById("agentConnStatus").textContent = "SIMULATION ONLINE";
+        document.getElementById("agentConnStatus").textContent = "OFFLINE (DEMO SIM)";
         setTimeout(connectWebSocketAgent, 4000);
       };
     } catch (e) {}
@@ -608,15 +623,16 @@
 
   document.getElementById("popLockdownBtn")?.addEventListener("click", () => {
     threatPopup.setAttribute("hidden", "");
-    const fakeCid = "QmAutoVaultLockdown_" + Math.random().toString(36).substring(2, 8);
-    document.getElementById("socCid").textContent = fakeCid;
-    appendLog(`[LOCKDOWN ENFORCED] Process suspended. Network isolated. Backup pinned to IPFS: ${fakeCid}`, "lockdown");
-
+    if (isWsConnected && ws) {
+      ws.send(JSON.stringify({ action: "lockdown" }));
+    } else {
+      appendLog("[OFFLINE DEMO] Lockdown simulated locally (start python run.py for live daemon).", "warn");
+    }
     document.getElementById("bEnforcer").className = "phase-badge phase-badge--ok";
     document.getElementById("bEnforcer").innerHTML = `<i class="fa-solid fa-check"></i> 3. Enforcer: <strong>KILL SWITCH ACTIVE</strong>`;
 
     document.getElementById("bVault").className = "phase-badge phase-badge--ok";
-    document.getElementById("bVault").innerHTML = `<i class="fa-solid fa-vault"></i> 4. Vault: <strong>SNAPSHOT RESTORED FROM IPFS</strong>`;
+    document.getElementById("bVault").innerHTML = `<i class="fa-solid fa-vault"></i> 4. Vault: <strong>SNAPSHOT PINNED</strong>`;
   });
 
   document.getElementById("popDismissBtn")?.addEventListener("click", () => {
@@ -636,9 +652,12 @@
   });
 
   document.getElementById("manualSnapBtn")?.addEventListener("click", () => {
-    const manualCid = "QmManualSnap_" + Math.random().toString(36).substring(2, 8);
-    document.getElementById("socCid").textContent = manualCid;
-    appendLog(`Manual snapshot pinned to IPFS: ${manualCid}`, "lockdown");
+    if (isWsConnected && ws) {
+      ws.send(JSON.stringify({ action: "manual_snapshot" }));
+      appendLog("Requested manual snapshot from Cyber Agent daemon...", "info");
+    } else {
+      appendLog("Cannot snapshot: Cyber Agent daemon is offline on ws://localhost:8765.", "warn");
+    }
   });
 
   // Auto initialize SOC Charts on load

@@ -41,7 +41,7 @@
     <div class="status-bar__center">
       <div class="status-bar__conn" id="connStatus">
         <span class="dot dot--warn" id="connDot"></span>
-        <span id="connLabel">DEMO MODE</span>
+        <span id="connLabel">CONNECTING...</span>
       </div>
     </div>
 
@@ -69,7 +69,7 @@
           </div>
           <div class="panel__meta">
             <span class="tag tag--muted">THRESHOLD: 7.8</span>
-            <span class="tag" id="entropyTag">3.24</span>
+            <span class="tag" id="entropyTag">—</span>
           </div>
         </div>
         <div class="panel__body panel__body--chart">
@@ -78,15 +78,15 @@
         <div class="panel__footer">
           <span class="metric-row">
             <span class="metric-row__label">CURRENT</span>
-            <span class="metric-row__val" id="entropyCurrent">3.24</span>
+            <span class="metric-row__val" id="entropyCurrent">—</span>
           </span>
           <span class="metric-row">
             <span class="metric-row__label">PEAK</span>
-            <span class="metric-row__val metric-row__val--warn" id="entropyPeak">4.12</span>
+            <span class="metric-row__val metric-row__val--warn" id="entropyPeak">—</span>
           </span>
           <span class="metric-row">
             <span class="metric-row__label">STATUS</span>
-            <span class="metric-row__val metric-row__val--ok" id="entropyStatus">NORMAL</span>
+            <span class="metric-row__val metric-row__val--ok" id="entropyStatus">WAITING</span>
           </span>
         </div>
       </div>
@@ -99,7 +99,7 @@
           </div>
           <div class="panel__meta">
             <span class="tag tag--muted">THRESHOLD: 50/s</span>
-            <span class="tag" id="ioTag">12/s</span>
+            <span class="tag" id="ioTag">—</span>
           </div>
         </div>
         <div class="panel__body panel__body--chart">
@@ -108,7 +108,7 @@
         <div class="panel__footer">
           <span class="metric-row">
             <span class="metric-row__label">WRITES/s</span>
-            <span class="metric-row__val" id="ioCurrent">12</span>
+            <span class="metric-row__val" id="ioCurrent">—</span>
           </span>
           <span class="metric-row">
             <span class="metric-row__label">EXT CHURN</span>
@@ -116,7 +116,7 @@
           </span>
           <span class="metric-row">
             <span class="metric-row__label">FILES</span>
-            <span class="metric-row__val" id="filesScanned">10</span>
+            <span class="metric-row__val" id="filesScanned">—</span>
           </span>
         </div>
       </div>
@@ -130,7 +130,7 @@
         <div class="panel__body">
           <div class="score-meter">
             <div class="score-meter__bar">
-              <div class="score-meter__fill" id="scoreFill" style="width:8%"></div>
+              <div class="score-meter__fill" id="scoreFill" style="width:0%"></div>
               <div class="score-meter__threshold"></div>
             </div>
             <div class="score-meter__labels">
@@ -138,7 +138,7 @@
             </div>
           </div>
           <div class="score-value">
-            <span class="score-value__num" id="scoreNum">0.08</span>
+            <span class="score-value__num" id="scoreNum">—</span>
             <span class="score-value__label">confidence</span>
           </div>
         </div>
@@ -188,7 +188,9 @@
             <div class="proc-row proc-row--header">
               <span>PID</span><span>PROCESS</span><span>ENTROPY</span><span>RISK</span>
             </div>
-            <!-- Dynamic rows injected by JS -->
+            <div class="proc-row">
+              <span>—</span><span>Awaiting live agent...</span><span>—</span><span>IDLE</span>
+            </div>
           </div>
         </div>
       </div>
@@ -248,7 +250,7 @@
           </div>
           <div class="vault-item">
             <span class="vault-item__label">CONTAMINATION</span>
-            <span class="vault-item__val">5%</span>
+            <span class="vault-item__val">2%</span>
           </div>
           <div class="vault-item">
             <span class="vault-item__label">DECISIONS</span>

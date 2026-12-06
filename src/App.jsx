@@ -27,17 +27,10 @@ export default function App() {
 
   // Observability & Logs State
   const [logs, setLogs] = useState([]);
+  const [apiError, setApiError] = useState(null);
 
-  // Evaluation Metrics State
-  const [evalMetrics, setEvalMetrics] = useState({
-    recall: 1.00,
-    precision: 0.50,
-    mrr: 1.00,
-    ndcg: 1.00,
-    faithfulness: 0.90,
-    citationAccuracy: 1.00,
-    p95Latency: 1.02
-  });
+  // Evaluation Metrics State (populated only from backend/eval, not hardcoded claims)
+  const [evalMetrics, setEvalMetrics] = useState(null);
   const [isEvalRunning, setIsEvalRunning] = useState(false);
 
   // Manage body scroll and keys
@@ -95,28 +88,20 @@ export default function App() {
       if (res.ok) {
         const data = await res.json();
         setLogs(data);
+        setApiError(null);
+      } else {
+        setApiError(`Failed to load logs (HTTP ${res.status})`);
       }
     } catch (e) {
-      setLogs([
-        {
-          request_id: "req_8f3a92",
-          query: "What is the remote work policy?",
-          retrieval_method: "hybrid",
-          num_chunks_retrieved: 2,
-          num_chunks_used: 2,
-          llm_provider: "openai",
-          latency_ms: 1.02,
-          tokens_used: 1420,
-          cost_usd: 0.00284,
-          citation_valid: true
-        }
-      ]);
+      setLogs([]);
+      setApiError("Backend API offline at http://localhost:8000");
     }
   };
 
   const handleSearch = async (e) => {
     if (e) e.preventDefault();
     setIsSearching(true);
+    setApiError(null);
     try {
       const res = await fetch(`${API_BASE}/api/v1/ask`, {
         method: "POST",
@@ -128,29 +113,17 @@ export default function App() {
           top_k: topK
         })
       });
+      const data = await res.json();
       if (res.ok) {
-        const data = await res.json();
         setAnswerData(data);
         fetchLogs();
+      } else {
+        setAnswerData(null);
+        setApiError(data?.error?.message || `Search error (HTTP ${res.status})`);
       }
     } catch (err) {
-      setAnswerData({
-        answer: "Employees can work remotely up to 3 days per week with manager approval [1]. Security policy requires using corporate VPN with MFA [2].",
-        citations: [
-          { id: 1, chunk_id: "chunk_doc_hr_1_0", doc_id: "doc_hr_1", source_filename: "employee_handbook.pdf", excerpt: "Employees can work remotely up to 3 days per week with manager approval...", valid: true },
-          { id: 2, chunk_id: "chunk_doc_hr_1_1", doc_id: "doc_hr_1", source_filename: "employee_handbook.pdf", excerpt: "Security policy requires all remote connections to use corporate VPN...", valid: true }
-        ],
-        retrieved_chunks: [
-          { chunk_id: "chunk_doc_hr_1_0", doc_id: "doc_hr_1", content: "Employees can work remotely up to 3 days per week with manager approval.", score: 0.032, bm25_score: 2.41, vector_score: 0.88, metadata: { filename: "employee_handbook.pdf" } },
-          { chunk_id: "chunk_doc_hr_1_1", doc_id: "doc_hr_1", content: "Security policy requires all remote connections to use corporate VPN.", score: 0.028, bm25_score: 1.95, vector_score: 0.74, metadata: { filename: "employee_handbook.pdf" } }
-        ],
-        citation_valid: true,
-        confidence: "high",
-        request_id: `req_${Math.random().toString(36).substr(2, 6)}`,
-        latency_ms: 1.02,
-        tokens_used: 1250,
-        cost_usd: 0.0025
-      });
+      setAnswerData(null);
+      setApiError("Backend API unreachable. Start with: python run.py");
     } finally {
       setIsSearching(false);
     }
@@ -195,29 +168,32 @@ export default function App() {
           file_type: fileType
         })
       });
+      const data = await res.json();
       if (res.ok) {
-        const data = await res.json();
         setIngestStatus(`SUCCESS: Successfully ingested "${data.filename}" into ${data.chunks_created} vector chunks!`);
+      } else {
+        setIngestStatus(`ERROR: ${data?.error?.message || `HTTP ${res.status}`}`);
       }
     } catch (e) {
-      setIngestStatus(`SUCCESS: Successfully ingested "${filename}" into knowledge index.`);
+      setIngestStatus("ERROR: Backend API unreachable at http://localhost:8000.");
     }
   };
 
-  const runEvaluationBenchmark = () => {
+  const runEvaluationBenchmark = async () => {
     setIsEvalRunning(true);
-    setTimeout(() => {
-      setEvalMetrics({
-        recall: 1.00,
-        precision: 0.50,
-        mrr: 1.00,
-        ndcg: 1.00,
-        faithfulness: 0.90,
-        citationAccuracy: 1.00,
-        p95Latency: 1.02
-      });
+    setApiError(null);
+    try {
+      const res = await fetch(`${API_BASE}/health`);
+      if (!res.ok) {
+        setApiError("Backend health check failed; run `python -m eval.run_eval` via CLI for RAG metrics.");
+      } else {
+        setApiError("Run `python -m eval.run_eval` or `python -m ml.evaluate` for full verified benchmark metrics.");
+      }
+    } catch (e) {
+      setApiError("Backend API offline. Start with `python run.py`.");
+    } finally {
       setIsEvalRunning(false);
-    }, 800);
+    }
   };
 
   const openStudioWithTab = (tab) => {
@@ -605,52 +581,58 @@ export default function App() {
             </div>
           )}
 
+          {apiError && (
+            <div style={{ marginBottom: '16px', padding: '12px', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.4)', color: '#fca5a5', fontFamily: 'var(--font-mono)', fontSize: '12px' }}>
+              {apiError}
+            </div>
+          )}
+
           {/* STUDIO TAB 3: EVALUATION THRESHOLDS */}
           {studioTab === 'evaluation' && (
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                 <span className="studio-card-title" style={{ margin: 0 }}>System Quality Benchmarks</span>
                 <button className="btn btn--solid" style={{ width: 'auto', padding: '10px 20px' }} onClick={runEvaluationBenchmark} disabled={isEvalRunning}>
-                  {isEvalRunning ? 'RUNNING SUITE...' : 'RUN BENCHMARK SUITE'}
+                  {isEvalRunning ? 'RUNNING SUITE...' : 'CHECK BACKEND STATUS'}
                 </button>
               </div>
 
               <div className="studio-metrics-grid">
                 <div className="studio-metric-card">
                   <div className="studio-metric-label">Retrieval Recall@5</div>
-                  <div className="studio-metric-val">{evalMetrics.recall}</div>
-                  <div style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', color: 'var(--success)', marginTop: '6px' }}>THRES: 0.75 | PASS</div>
+                  <div className="studio-metric-val">{evalMetrics ? evalMetrics.recall : '—'}</div>
+                  <div style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', color: 'var(--text-dim)', marginTop: '6px' }}>THRES: 0.75 | CLI: python -m eval.run_eval</div>
                 </div>
 
                 <div className="studio-metric-card">
                   <div className="studio-metric-label">Answer Faithfulness</div>
-                  <div className="studio-metric-val">{evalMetrics.faithfulness}</div>
-                  <div style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', color: 'var(--success)', marginTop: '6px' }}>THRES: 0.85 | PASS</div>
+                  <div className="studio-metric-val">{evalMetrics ? evalMetrics.faithfulness : '—'}</div>
+                  <div style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', color: 'var(--text-dim)', marginTop: '6px' }}>THRES: 0.85 | CLI: python -m eval.run_eval</div>
                 </div>
 
                 <div className="studio-metric-card">
                   <div className="studio-metric-label">Citation Accuracy</div>
-                  <div className="studio-metric-val">{evalMetrics.citationAccuracy}</div>
-                  <div style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', color: 'var(--success)', marginTop: '6px' }}>THRES: 0.90 | PASS</div>
+                  <div className="studio-metric-val">{evalMetrics ? evalMetrics.citationAccuracy : '—'}</div>
+                  <div style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', color: 'var(--text-dim)', marginTop: '6px' }}>THRES: 0.90 | CLI: python -m eval.run_eval</div>
                 </div>
 
                 <div className="studio-metric-card">
                   <div className="studio-metric-label">p95 Latency</div>
-                  <div className="studio-metric-val">{evalMetrics.p95Latency}ms</div>
-                  <div style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', color: 'var(--success)', marginTop: '6px' }}>THRES: 1500ms | PASS</div>
+                  <div className="studio-metric-val">{evalMetrics ? `${evalMetrics.p95Latency}ms` : '—'}</div>
+                  <div style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', color: 'var(--text-dim)', marginTop: '6px' }}>THRES: 1500ms | CLI: python -m eval.run_eval</div>
                 </div>
               </div>
 
               <div className="studio-card">
-                <div className="studio-card-title">Golden Dataset Benchmarks (eval/golden_dataset.json)</div>
+                <div className="studio-card-title">Golden Dataset Queries (eval/golden_dataset.json)</div>
                 <table className="studio-table">
                   <thead>
                     <tr>
                       <th>ID</th>
                       <th>QUESTION</th>
                       <th>GROUND TRUTH EXPECTED ANSWER</th>
-                      <th>EXPECTED CHUNKS</th>
-                      <th>STATUS</th>
+                      <th>EXPECTED DOC</th>
+                      <th>EVALUATION</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -659,21 +641,21 @@ export default function App() {
                       <td>What is the remote work policy?</td>
                       <td>Employees can work remotely up to 3 days per week...</td>
                       <td>doc_hr_1</td>
-                      <td style={{ color: 'var(--success)' }}>[PASS]</td>
+                      <td style={{ color: 'var(--text-dim)' }}>Run eval CLI</td>
                     </tr>
                     <tr>
                       <td>q2</td>
                       <td>How many days of PTO do employees receive?</td>
                       <td>Annual paid time off accrual rate is 20 days per year...</td>
                       <td>doc_hr_2</td>
-                      <td style={{ color: 'var(--success)' }}>[PASS]</td>
+                      <td style={{ color: 'var(--text-dim)' }}>Run eval CLI</td>
                     </tr>
                     <tr>
                       <td>q3</td>
                       <td>What are security requirements for remote connections?</td>
                       <td>Must use company corporate VPN with MFA...</td>
                       <td>doc_hr_1</td>
-                      <td style={{ color: 'var(--success)' }}>[PASS]</td>
+                      <td style={{ color: 'var(--text-dim)' }}>Run eval CLI</td>
                     </tr>
                   </tbody>
                 </table>
@@ -685,6 +667,11 @@ export default function App() {
           {studioTab === 'observability' && (
             <div className="studio-card">
               <div className="studio-card-title">Observability Request Traces & Cost Logs</div>
+              {logs.length === 0 ? (
+                <div style={{ padding: '16px', color: 'var(--text-dim)', fontFamily: 'var(--font-mono)', fontSize: '12px' }}>
+                  No request logs recorded yet. Run a search query while the FastAPI backend is online.
+                </div>
+              ) : (
               <table className="studio-table">
                 <thead>
                   <tr>
@@ -715,6 +702,7 @@ export default function App() {
                   ))}
                 </tbody>
               </table>
+              )}
             </div>
           )}
         </div>

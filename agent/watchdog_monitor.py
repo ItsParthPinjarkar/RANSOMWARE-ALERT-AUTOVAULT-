@@ -25,10 +25,11 @@ class FileWatcher:
         self.thread = None
         self.file_states = {}
         self.io_events = []
-        self.current_entropy = 0.0
+        self.current_entropy = 3.2
         self.current_io_velocity = 0
         self.current_extension_churn = 0
         self.files_scanned = 0
+        self._initialized = False
         
     def start(self):
         self.running = True
@@ -64,23 +65,25 @@ class FileWatcher:
                         
                         current_files[entry.name] = {'mtime': mtime, 'size': size}
                         
-                        # Check if file is new or modified
-                        if entry.name not in self.file_states or \
-                           self.file_states[entry.name]['mtime'] != mtime or \
-                           self.file_states[entry.name]['size'] != size:
-                            
+                        # Check if file is new or modified (skip initial baseline scan)
+                        if self._initialized and (
+                            entry.name not in self.file_states or
+                            self.file_states[entry.name]['mtime'] != mtime or
+                            self.file_states[entry.name]['size'] != size
+                        ):
                             self.io_events.append(now)
                             ent = calculate_entropy(entry.path)
                             if ent > max_entropy:
                                 max_entropy = ent
-                                
+
                         # Check extension churn
-                        if entry.name.endswith('.locked') or entry.name.endswith('.encrypted') or entry.name.endswith('.enc'):
+                        if self._initialized and (entry.name.endswith('.locked') or entry.name.endswith('.encrypted') or entry.name.endswith('.enc')):
                             if entry.name not in self.file_states:
                                 ext_churn += 1
-                                
+
                 self.file_states = current_files
                 self.files_scanned = scanned
+                self._initialized = True
                 if max_entropy > 0:
                     self.current_entropy = max_entropy
                 self.current_io_velocity = len(self.io_events)

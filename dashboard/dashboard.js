@@ -15,11 +15,20 @@
   }
   setInterval(updateClock, 50);
 
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   // --- Charts Initialization ---
   const MAX_DATA_POINTS = 30;
   const labels = Array.from({ length: MAX_DATA_POINTS }, (_, i) => `${MAX_DATA_POINTS - i}s ago`);
-  const initialEntropyData = Array.from({ length: MAX_DATA_POINTS }, () => 3.0 + Math.random() * 0.8);
-  const initialIOData = Array.from({ length: MAX_DATA_POINTS }, () => Math.floor(5 + Math.random() * 10));
+  const initialEntropyData = Array(MAX_DATA_POINTS).fill(null);
+  const initialIOData = Array(MAX_DATA_POINTS).fill(null);
 
   const chartOptions = {
     responsive: true,
@@ -116,8 +125,12 @@
     if (!terminal) return;
     const timeStr = new Date().toTimeString().split(" ")[0];
     const div = document.createElement("div");
-    div.className = `log-line log-line--${level}`;
-    div.innerHTML = `<span class="log-line__ts">[${timeStr}]</span> ${msg}`;
+    div.className = `log-line log-line--${escapeHtml(level)}`;
+    const tsSpan = document.createElement("span");
+    tsSpan.className = "log-line__ts";
+    tsSpan.textContent = `[${timeStr}] `;
+    div.appendChild(tsSpan);
+    div.appendChild(document.createTextNode(String(msg ?? "")));
     terminal.appendChild(div);
     terminal.scrollTop = terminal.scrollHeight;
     eventCounter++;
@@ -162,8 +175,8 @@
       ws.onclose = () => {
         isConnected = false;
         document.getElementById("connDot").className = "dot dot--warn";
-        document.getElementById("connLabel").textContent = "SIMULATION MODE";
-        appendLog("Disconnected from Agent. Falling back to local simulation mode.", "warn");
+        document.getElementById("connLabel").textContent = "OFFLINE (DEMO SIM)";
+        appendLog("Agent offline on ws://localhost:8765. Showing offline demo simulation.", "warn");
         startLocalSimulation();
         setTimeout(connectWS, 3000);
       };
@@ -179,9 +192,10 @@
   connectWS();
 
   // --- UI Update Handler ---
-  let peakEntropy = 4.12;
+  let peakEntropy = 0;
+  let decisionsCount = 0;
 
-  function updateTelemetryUI(entropy, ioVelocity, churn, threatLevel, anomalyScore, processName = "chrome.exe", pid = 1042) {
+  function updateTelemetryUI(entropy, ioVelocity, churn, threatLevel, anomalyScore, processName = "watchdog_monitor.py", pid = "—") {
     // 1. Update Entropy Chart & Texts
     entropyChart.data.datasets[0].data.shift();
     entropyChart.data.datasets[0].data.push(entropy);
@@ -206,7 +220,15 @@
     // 3. Anomaly Score Fill
     const fillPercent = Math.min(100, Math.max(5, Math.abs(anomalyScore) * 100));
     document.getElementById("scoreFill").style.width = `${fillPercent}%`;
-    document.getElementById("scoreNum").textContent = Math.abs(anomalyScore).toFixed(2);
+    document.getElementById("scoreNum").textContent = Number(anomalyScore).toFixed(2);
+
+    const decisionsEl = document.getElementById("brainDecisions");
+    if (decisionsEl) {
+      decisionsCount++;
+      decisionsEl.textContent = String(decisionsCount);
+    }
+    const lastActEl = document.getElementById("brainLastAction");
+    if (lastActEl) lastActEl.textContent = threatLevel;
 
     // 4. Threat Badge
     const badge = document.getElementById("threatBadge");
@@ -214,30 +236,21 @@
     badge.setAttribute("data-level", threatLevel);
     levelEl.textContent = threatLevel;
 
-    // 5. Process Table Update
+    // 5. Process Table Update (real telemetry only, HTML-escaped)
     const procTable = document.getElementById("processTable");
     if (procTable) {
+      const safePid = escapeHtml(pid);
+      const safeProc = escapeHtml(processName);
+      const safeLevel = escapeHtml(threatLevel);
       procTable.innerHTML = `
         <div class="proc-row proc-row--header">
           <span>PID</span><span>PROCESS</span><span>ENTROPY</span><span>RISK</span>
         </div>
         <div class="proc-row ${threatLevel === "CRITICAL" || threatLevel === "HIGH" ? "proc-row--threat" : ""}">
-          <span>${pid}</span>
-          <span>${processName}</span>
+          <span>${safePid}</span>
+          <span>${safeProc}</span>
           <span>${entropy.toFixed(2)}</span>
-          <span>${threatLevel}</span>
-        </div>
-        <div class="proc-row">
-          <span>894</span>
-          <span>svchost.exe</span>
-          <span>3.12</span>
-          <span>SAFE</span>
-        </div>
-        <div class="proc-row">
-          <span>2140</span>
-          <span>python.exe</span>
-          <span>3.84</span>
-          <span>SAFE</span>
+          <span>${safeLevel}</span>
         </div>
       `;
     }
@@ -246,20 +259,24 @@
   function handleAgentMessage(data) {
     if (data.type === "telemetry") {
       updateTelemetryUI(data.entropy, data.io_velocity, data.extension_churn, data.threat_level, data.anomaly_score, data.active_process, data.pid);
-      if (data.files_scanned) {
+      if (data.files_scanned !== undefined) {
         document.getElementById("filesScanned").textContent = data.files_scanned;
       }
     } else if (data.type === "log") {
       appendLog(data.message, data.level ? data.level.toLowerCase() : "info");
+    } else if (data.type === "error") {
+      appendLog(`[AGENT ERROR] ${data.message}`, "threat");
     } else if (data.type === "threat") {
       triggerThreatAlert(data.entropy, data.io_velocity, data.process, data.pid);
     } else if (data.type === "lockdown") {
+      if (autoLockTimer) clearInterval(autoLockTimer);
+      threatOverlay?.setAttribute("hidden", "");
       showLockdownFlash(data.cid, data.tx_hash);
     } else if (data.type === "vault") {
-      document.getElementById("vaultCID").textContent = data.cid || "QmVault...";
-      document.getElementById("vaultTX").textContent = data.tx_hash || "0x9f3...";
+      document.getElementById("vaultCID").textContent = data.cid || "Awaiting snapshot...";
+      document.getElementById("vaultTX").textContent = data.tx_hash || "—";
       const countEl = document.getElementById("vaultSnaps");
-      if (countEl) countEl.textContent = parseInt(countEl.textContent || "0") + 1;
+      if (countEl) countEl.textContent = parseInt(countEl.textContent || "0", 10) + 1;
     }
   }
 
@@ -347,7 +364,7 @@
 
   document.getElementById("resetBtn")?.addEventListener("click", () => {
     appendLog("Resetting security agent & firewall state...", "info");
-    peakEntropy = 4.12;
+    peakEntropy = 0;
     if (isConnected && ws) {
       ws.send(JSON.stringify({ action: "reset" }));
     }
@@ -355,18 +372,16 @@
     document.getElementById("phaseEnforcer").querySelector(".phase-item__status").textContent = "STANDBY";
     document.getElementById("phaseVault").className = "phase-item phase-item--dim";
     document.getElementById("phaseVault").querySelector(".phase-item__status").textContent = "IDLE";
-    updateTelemetryUI(3.24, 12, 0, "NORMAL", 0.08);
+    updateTelemetryUI(3.2, 0, 0, "NORMAL", 0.05);
   });
 
   document.getElementById("snapshotBtn")?.addEventListener("click", () => {
-    appendLog("Creating manual system snapshot...", "info");
-    const fakeCID = "QmManualSnap" + Math.random().toString(36).substring(2, 8);
-    const fakeTX = "0x" + Array.from({length: 40}, () => Math.floor(Math.random()*16).toString(16)).join("");
-    document.getElementById("vaultCID").textContent = fakeCID;
-    document.getElementById("vaultTX").textContent = fakeTX;
-    const countEl = document.getElementById("vaultSnaps");
-    if (countEl) countEl.textContent = parseInt(countEl.textContent || "0") + 1;
-    appendLog(`Manual snapshot pinned to IPFS: ${fakeCID}`, "lockdown");
+    if (isConnected && ws) {
+      appendLog("Requesting real snapshot from local agent...", "info");
+      ws.send(JSON.stringify({ action: "manual_snapshot" }));
+    } else {
+      appendLog("Cannot create backend snapshot while agent is offline (ws://localhost:8765).", "warn");
+    }
   });
 
   // --- Local Fallback Telemetry Generator ---
@@ -376,7 +391,7 @@
       if (isConnected) return;
       const baseEntropy = 3.0 + Math.random() * 1.2;
       const baseIO = Math.floor(8 + Math.random() * 8);
-      updateTelemetryUI(baseEntropy, baseIO, 0, "NORMAL", 0.08);
+      updateTelemetryUI(baseEntropy, baseIO, 0, "NORMAL", 0.05, "offline-demo", "—");
     }, 1000);
   }
 

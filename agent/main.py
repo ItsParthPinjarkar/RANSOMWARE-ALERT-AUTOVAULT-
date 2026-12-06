@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import websockets
 import json
 import time
@@ -10,6 +11,9 @@ from watchdog_monitor import FileWatcher
 from vault import BlockchainVault
 from enforcer import execute_lockdown, restore_network
 import ransim
+
+# Suppress noisy handshake tracebacks from local TCP port probes
+logging.getLogger("websockets").setLevel(logging.CRITICAL)
 
 class AutoVaultAgent:
     def __init__(self):
@@ -37,27 +41,93 @@ class AutoVaultAgent:
     async def handle_client(self, websocket):
         self.connected_clients.add(websocket)
         try:
+            # Send immediate state snapshot on connect
+            telemetry = self.watcher.get_telemetry()
+            analysis = self.brain.analyze(
+                telemetry['entropy'],
+                telemetry['io_velocity'],
+                telemetry['extension_churn']
+            )
+            await websocket.send(json.dumps({
+                "type": "telemetry",
+                "ts": time.time(),
+                "entropy": telemetry['entropy'],
+                "io_velocity": telemetry['io_velocity'],
+                "extension_churn": telemetry['extension_churn'],
+                "anomaly_score": analysis['anomaly_score'],
+                "is_threat": analysis['is_threat'],
+                "threat_level": analysis['threat_level'],
+                "active_process": telemetry['active_process'],
+                "pid": telemetry['pid'],
+                "files_scanned": telemetry['files_scanned']
+            }))
+            vault_status = self.vault.get_status()
+            if vault_status.get("latest_cid"):
+                await websocket.send(json.dumps({
+                    "type": "vault",
+                    "ts": time.time(),
+                    "cid": vault_status["latest_cid"],
+                    "tx_hash": vault_status["latest_tx"],
+                    "block_number": vault_status["block_number"]
+                }))
+
             async for message in websocket:
+                if len(message) > 4096:
+                    await websocket.send(json.dumps({"type": "error", "message": "Payload too large"}))
+                    continue
                 try:
                     data = json.loads(message)
+                    if not isinstance(data, dict):
+                        await websocket.send(json.dumps({"type": "error", "message": "Invalid JSON object"}))
+                        continue
                     action = data.get("action")
                     if action == "simulate_attack":
                         await self.log("Starting ransomware simulation...")
                         ransim.simulate_ransomware(config.WATCH_FOLDER)
+                    elif action == "manual_snapshot":
+                        cid = self.vault.take_snapshot(config.WATCH_FOLDER)
+                        vault_status = self.vault.get_status()
+                        await self.broadcast({
+                            "type": "vault",
+                            "ts": time.time(),
+                            "cid": cid,
+                            "tx_hash": vault_status.get("latest_tx") or "local-snapshot",
+                            "block_number": vault_status.get("block_number", 0)
+                        })
+                        await self.log(f"Manual snapshot recorded: {cid}")
+                    elif action == "lockdown":
+                        cid = self.vault.take_snapshot(config.WATCH_FOLDER)
+                        lockdown_result = execute_lockdown(os.getpid(), cid)
+                        tx_hash = self.vault.trigger_lockdown_contract(cid)
+                        self.lockdown_active = True
+                        self.lockdown_timer = time.time() + 20.0
+                        await self.broadcast({
+                            "type": "lockdown",
+                            "ts": time.time(),
+                            "pid": os.getpid(),
+                            "suspended": lockdown_result['suspended'],
+                            "network_blocked": lockdown_result['network_blocked'],
+                            "cid": cid,
+                            "tx_hash": tx_hash
+                        })
                     elif action == "reset":
                         await self.log("Resetting environment...")
                         restore_network()
                         self.lockdown_active = False
                         self.watcher.current_extension_churn = 0
+                        self.watcher.current_entropy = 3.2
                         ransim.setup_test_vault(config.WATCH_FOLDER)
                         await self.log("Environment reset complete.")
+                    else:
+                        await websocket.send(json.dumps({"type": "error", "message": f"Unsupported action: {action}"}))
                 except json.JSONDecodeError:
-                    pass
+                    await websocket.send(json.dumps({"type": "error", "message": "Malformed JSON"}))
         finally:
-            self.connected_clients.remove(websocket)
+            self.connected_clients.discard(websocket)
 
     async def main_loop(self):
         self.watcher.start()
+        await asyncio.sleep(0.3)
         await self.log("AutoVault Agent Started. Monitoring active.")
         
         while True:
@@ -66,6 +136,7 @@ class AutoVaultAgent:
             # Reset lockdown timer
             if self.lockdown_active and now > self.lockdown_timer:
                 self.lockdown_active = False
+                self.watcher.current_extension_churn = 0
                 await self.log("Lockdown cooldown expired.")
                 
             telemetry = self.watcher.get_telemetry()

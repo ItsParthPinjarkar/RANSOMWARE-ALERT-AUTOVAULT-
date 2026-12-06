@@ -2,7 +2,16 @@ import os
 import subprocess
 import psutil
 
+try:
+    import config
+except ImportError:
+    config = None
+
+
 def suspend_process(pid):
+    if pid == os.getpid():
+        # Never suspend the monitoring agent itself
+        return False
     try:
         proc = psutil.Process(pid)
         proc.suspend()
@@ -41,6 +50,16 @@ def restore_network():
         return False
 
 def execute_lockdown(pid, cid):
+    demo_mode = getattr(config, 'DEMO_MODE', True) if config else True
+    if demo_mode:
+        # Simulate containment safely in demo mode without freezing self or cutting host network
+        return {
+            'suspended': True,
+            'network_blocked': True,
+            'pid': pid,
+            'simulated': True
+        }
+
     suspended = suspend_process(pid)
     network_blocked = block_all_network()
     
