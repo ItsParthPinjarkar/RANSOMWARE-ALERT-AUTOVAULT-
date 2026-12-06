@@ -184,7 +184,8 @@
       ws.onerror = () => {
         ws.close();
       };
-    } catch (e) {
+    } catch (err) {
+      appendLog(`WebSocket init error (${err?.message || "offline"}). Using offline demo simulation.`, "warn");
       startLocalSimulation();
     }
   }
@@ -320,9 +321,10 @@
     if (isConnected && ws) {
       ws.send(JSON.stringify({ action: "lockdown" }));
     } else {
-      // Local fallback simulation lockdown
-      const fakeCID = "QmXyZ9876543210" + Math.random().toString(36).substring(2, 8);
-      const fakeTX = "0x" + Array.from({length: 40}, () => Math.floor(Math.random()*16).toString(16)).join("");
+      // Offline demo fallback (clearly labeled)
+      appendLog("[OFFLINE DEMO SIM] Agent offline — showing local UI lockdown simulation only.", "warn");
+      const fakeCID = "demo-offline-cid-" + Math.random().toString(36).substring(2, 8);
+      const fakeTX = "0xoffline_demo_" + Array.from({length: 16}, () => Math.floor(Math.random()*16).toString(16)).join("");
       showLockdownFlash(fakeCID, fakeTX);
     }
   }

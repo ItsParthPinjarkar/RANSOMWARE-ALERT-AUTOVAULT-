@@ -190,6 +190,33 @@ body {
   }
 }
 
+@media (max-width: 768px) {
+  .status-bar {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 14px;
+  }
+  .status-bar__indicators,
+  .status-bar__controls {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .metrics-row,
+  .vault-grid,
+  .threat-box__grid {
+    grid-template-columns: 1fr;
+  }
+  .threat-box {
+    padding: 16px;
+  }
+  .threat-box__actions {
+    flex-direction: column;
+  }
+  .lockdown-flash__title {
+    font-size: 1.4rem;
+  }
+}
+
 .col {
   display: flex;
   flex-direction: column;
@@ -523,7 +550,7 @@ body {
   background: #0d0f17;
   border: 2px solid var(--accent-red);
   box-shadow: 0 0 40px var(--accent-red-glow);
-  width: 480px;
+  width: min(480px, calc(100vw - 24px));
   border-radius: 8px;
   padding: 24px;
   text-align: center;

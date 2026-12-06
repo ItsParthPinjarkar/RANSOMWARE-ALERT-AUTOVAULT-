@@ -24,12 +24,14 @@ export default function App() {
     "Security Policy: All remote connections must use corporate VPN with multi-factor authentication (MFA). Access reviews occur quarterly."
   );
   const [ingestStatus, setIngestStatus] = useState(null);
+  const [isIngesting, setIsIngesting] = useState(false);
 
   // Observability & Logs State
   const [logs, setLogs] = useState([]);
+  const [isLogsLoading, setIsLogsLoading] = useState(false);
   const [apiError, setApiError] = useState(null);
 
-  // Evaluation Metrics State (populated only from backend/eval, not hardcoded claims)
+  // Evaluation Metrics State (populated live from /api/v1/security/metrics)
   const [evalMetrics, setEvalMetrics] = useState(null);
   const [isEvalRunning, setIsEvalRunning] = useState(false);
 
@@ -83,6 +85,7 @@ export default function App() {
   };
 
   const fetchLogs = async () => {
+    setIsLogsLoading(true);
     try {
       const res = await fetch(`${API_BASE}/api/v1/logs`);
       if (res.ok) {
@@ -92,9 +95,11 @@ export default function App() {
       } else {
         setApiError(`Failed to load logs (HTTP ${res.status})`);
       }
-    } catch (e) {
+    } catch (err) {
       setLogs([]);
-      setApiError("Backend API offline at http://localhost:8000");
+      setApiError(`Backend API offline at ${API_BASE} (${err?.message || "connection refused"}).`);
+    } finally {
+      setIsLogsLoading(false);
     }
   };
 
@@ -123,7 +128,7 @@ export default function App() {
       }
     } catch (err) {
       setAnswerData(null);
-      setApiError("Backend API unreachable. Start with: python run.py");
+      setApiError(`Backend API unreachable (${err?.message || "connection refused"}). Start with: python run.py`);
     } finally {
       setIsSearching(false);
     }
@@ -156,7 +161,8 @@ export default function App() {
 
   const handleIngest = async (e) => {
     e.preventDefault();
-    setIngestStatus("Parsing document, generating embeddings, and building inverted index...");
+    setIsIngesting(true);
+    setIngestStatus("Parsing document, chunking text, and building hybrid search index...");
     try {
       const res = await fetch(`${API_BASE}/api/v1/documents`, {
         method: "POST",
@@ -170,12 +176,14 @@ export default function App() {
       });
       const data = await res.json();
       if (res.ok) {
-        setIngestStatus(`SUCCESS: Successfully ingested "${data.filename}" into ${data.chunks_created} vector chunks!`);
+        setIngestStatus(`SUCCESS: Successfully ingested "${data.filename}" into ${data.chunks_created} indexed chunks!`);
       } else {
         setIngestStatus(`ERROR: ${data?.error?.message || `HTTP ${res.status}`}`);
       }
-    } catch (e) {
-      setIngestStatus("ERROR: Backend API unreachable at http://localhost:8000.");
+    } catch (err) {
+      setIngestStatus(`ERROR: Backend API unreachable at ${API_BASE} (${err?.message || "offline"}).`);
+    } finally {
+      setIsIngesting(false);
     }
   };
 
@@ -183,14 +191,24 @@ export default function App() {
     setIsEvalRunning(true);
     setApiError(null);
     try {
-      const res = await fetch(`${API_BASE}/health`);
+      const res = await fetch(`${API_BASE}/api/v1/security/metrics`);
+      const data = await res.json();
       if (!res.ok) {
-        setApiError("Backend health check failed; run `python -m eval.run_eval` via CLI for RAG metrics.");
+        setEvalMetrics(null);
+        setApiError(data?.error?.message || `Failed to fetch security metrics (HTTP ${res.status})`);
       } else {
-        setApiError("Run `python -m eval.run_eval` or `python -m ml.evaluate` for full verified benchmark metrics.");
+        const xgb = data?.ml_evaluation?.models?.xgboost?.metrics || {};
+        const p95 = data?.benchmark?.inference_latency_ms?.p95;
+        setEvalMetrics({
+          rocAuc: xgb.roc_auc != null ? xgb.roc_auc.toFixed(4) : "—",
+          f1Score: xgb.f1 != null ? xgb.f1.toFixed(4) : "—",
+          recall: xgb.recall != null ? xgb.recall.toFixed(4) : "—",
+          p95Latency: p95 != null ? p95.toFixed(2) : "—",
+        });
       }
-    } catch (e) {
-      setApiError("Backend API offline. Start with `python run.py`.");
+    } catch (err) {
+      setEvalMetrics(null);
+      setApiError(`Backend API offline (${err?.message || "connection refused"}). Start with \`python run.py\`.`);
     } finally {
       setIsEvalRunning(false);
     }
@@ -202,6 +220,10 @@ export default function App() {
     closeMenu();
     if (tab === 'search' && !answerData) {
       handleSearch();
+    } else if (tab === 'evaluation' && !evalMetrics) {
+      runEvaluationBenchmark();
+    } else if (tab === 'observability') {
+      fetchLogs();
     }
   };
 
@@ -448,6 +470,18 @@ export default function App() {
                 </form>
               </div>
 
+              {isSearching && (
+                <div className="studio-card" style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', color: 'var(--accent)' }}>
+                  Querying FastAPI hybrid retrieval endpoint...
+                </div>
+              )}
+
+              {!isSearching && !answerData && (
+                <div className="studio-card" style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', color: 'var(--text-dim)' }}>
+                  No query executed yet. Enter a query above and click SUBMIT while the backend is running (`python run.py`).
+                </div>
+              )}
+
               {answerData && (
                 <div>
                   <div className="studio-card">
@@ -570,7 +604,9 @@ export default function App() {
                   />
                 </div>
 
-                <button type="submit" className="btn btn--solid">PARSE, CHUNK & BUILD VECTORS</button>
+                <button type="submit" className="btn btn--solid" disabled={isIngesting}>
+                  {isIngesting ? 'INDEXING DOCUMENT...' : 'PARSE, CHUNK & BUILD VECTORS'}
+                </button>
               </form>
 
               {ingestStatus && (
@@ -591,35 +627,35 @@ export default function App() {
           {studioTab === 'evaluation' && (
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                <span className="studio-card-title" style={{ margin: 0 }}>System Quality Benchmarks</span>
+                <span className="studio-card-title" style={{ margin: 0 }}>Live ML Detection &amp; Latency Metrics (Held-Out Simulated Test Split)</span>
                 <button className="btn btn--solid" style={{ width: 'auto', padding: '10px 20px' }} onClick={runEvaluationBenchmark} disabled={isEvalRunning}>
-                  {isEvalRunning ? 'RUNNING SUITE...' : 'CHECK BACKEND STATUS'}
+                  {isEvalRunning ? 'FETCHING METRICS...' : 'REFRESH LIVE METRICS'}
                 </button>
               </div>
 
               <div className="studio-metrics-grid">
                 <div className="studio-metric-card">
-                  <div className="studio-metric-label">Retrieval Recall@5</div>
+                  <div className="studio-metric-label">XGBoost ROC-AUC</div>
+                  <div className="studio-metric-val">{evalMetrics ? evalMetrics.rocAuc : '—'}</div>
+                  <div style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', color: 'var(--text-dim)', marginTop: '6px' }}>24 held-out simulated sessions | python -m ml.evaluate</div>
+                </div>
+
+                <div className="studio-metric-card">
+                  <div className="studio-metric-label">XGBoost F1 Score</div>
+                  <div className="studio-metric-val">{evalMetrics ? evalMetrics.f1Score : '—'}</div>
+                  <div style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', color: 'var(--text-dim)', marginTop: '6px' }}>n_jobs=1 | Val-tuned threshold</div>
+                </div>
+
+                <div className="studio-metric-card">
+                  <div className="studio-metric-label">XGBoost Recall (TPR)</div>
                   <div className="studio-metric-val">{evalMetrics ? evalMetrics.recall : '—'}</div>
-                  <div style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', color: 'var(--text-dim)', marginTop: '6px' }}>THRES: 0.75 | CLI: python -m eval.run_eval</div>
+                  <div style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', color: 'var(--text-dim)', marginTop: '6px' }}>Held-out attack windows</div>
                 </div>
 
                 <div className="studio-metric-card">
-                  <div className="studio-metric-label">Answer Faithfulness</div>
-                  <div className="studio-metric-val">{evalMetrics ? evalMetrics.faithfulness : '—'}</div>
-                  <div style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', color: 'var(--text-dim)', marginTop: '6px' }}>THRES: 0.85 | CLI: python -m eval.run_eval</div>
-                </div>
-
-                <div className="studio-metric-card">
-                  <div className="studio-metric-label">Citation Accuracy</div>
-                  <div className="studio-metric-val">{evalMetrics ? evalMetrics.citationAccuracy : '—'}</div>
-                  <div style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', color: 'var(--text-dim)', marginTop: '6px' }}>THRES: 0.90 | CLI: python -m eval.run_eval</div>
-                </div>
-
-                <div className="studio-metric-card">
-                  <div className="studio-metric-label">p95 Latency</div>
-                  <div className="studio-metric-val">{evalMetrics ? `${evalMetrics.p95Latency}ms` : '—'}</div>
-                  <div style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', color: 'var(--text-dim)', marginTop: '6px' }}>THRES: 1500ms | CLI: python -m eval.run_eval</div>
+                  <div className="studio-metric-label">Inference p95 Latency</div>
+                  <div className="studio-metric-val">{evalMetrics && evalMetrics.p95Latency !== '—' ? `${evalMetrics.p95Latency}ms` : '—'}</div>
+                  <div style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', color: 'var(--text-dim)', marginTop: '6px' }}>python -m scripts.benchmark</div>
                 </div>
               </div>
 
@@ -666,8 +702,17 @@ export default function App() {
           {/* STUDIO TAB 4: OBSERVABILITY & TRACE LOGS */}
           {studioTab === 'observability' && (
             <div className="studio-card">
-              <div className="studio-card-title">Observability Request Traces & Cost Logs</div>
-              {logs.length === 0 ? (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                <div className="studio-card-title" style={{ margin: 0 }}>Observability Request Traces &amp; Cost Logs</div>
+                <button className="btn btn--outline" style={{ padding: '6px 12px', fontSize: '11px' }} onClick={fetchLogs} disabled={isLogsLoading}>
+                  {isLogsLoading ? 'LOADING...' : 'REFRESH LOGS'}
+                </button>
+              </div>
+              {isLogsLoading ? (
+                <div style={{ padding: '16px', color: 'var(--accent)', fontFamily: 'var(--font-mono)', fontSize: '12px' }}>
+                  Fetching request logs from FastAPI backend...
+                </div>
+              ) : logs.length === 0 ? (
                 <div style={{ padding: '16px', color: 'var(--text-dim)', fontFamily: 'var(--font-mono)', fontSize: '12px' }}>
                   No request logs recorded yet. Run a search query while the FastAPI backend is online.
                 </div>

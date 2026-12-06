@@ -81,7 +81,11 @@
   }
 
   burgerBtn?.addEventListener("click", () => {
-    isMenuOpen ? closeMobileMenu() : openMobileMenu();
+    if (isMenuOpen) {
+      closeMobileMenu();
+    } else {
+      openMobileMenu();
+    }
   });
 
   menuOverlay?.addEventListener("click", closeMobileMenu);
@@ -323,7 +327,9 @@
             if (data.cid) document.getElementById("socCid").textContent = data.cid;
             if (data.tx_hash) document.getElementById("socTx").textContent = data.tx_hash;
           }
-        } catch (e) {}
+        } catch (err) {
+          console.warn("Malformed WebSocket telemetry payload", err);
+        }
       };
 
       ws.onclose = () => {
@@ -332,7 +338,11 @@
         document.getElementById("agentConnStatus").textContent = "OFFLINE (DEMO SIM)";
         setTimeout(connectWebSocketAgent, 4000);
       };
-    } catch (e) {}
+    } catch (err) {
+      console.warn("WebSocket initialization failed", err);
+      const statusEl = document.getElementById("agentConnStatus");
+      if (statusEl) statusEl.textContent = "OFFLINE (DEMO SIM)";
+    }
   }
 
   /* -----------------------------------------------
