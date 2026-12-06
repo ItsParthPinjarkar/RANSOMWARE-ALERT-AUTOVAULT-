@@ -1,40 +1,49 @@
-"""
-AutoVault Network Monitor MCP Server — Advanced network analysis tools.
+"""AutoVault Network Monitor MCP Server — Network connection and port analysis."""
 
-MCP SDK v2 compatible — uses MCPServer and @app.tool() decorator.
+from __future__ import annotations
 
-Provides TrueForge agent with:
-- Network connection monitoring
-- Traffic analysis
-- DNS monitoring
-- Bandwidth analysis
-- Connection anomaly detection
-"""
-
-import os
-import sys
 import json
-import time
-from typing import Any, Dict, List
+import logging
 from datetime import datetime
+from typing import Any, Dict, List, Optional
 
 try:
     import psutil
 except ImportError:
-    psutil = None
+    psutil = None  # type: ignore[assignment]
 
-from mcp.server.mcpserver import MCPServer
-from mcp.types import TextContent
+try:
+    from mcp.server.mcpserver import MCPServer
+except ImportError:
+    class MCPServer:  # type: ignore[no-redef]
+        def __init__(self, name: str) -> None:
+            self.name = name
 
+        def tool(self, **_kwargs: Any):
+            return lambda fn: fn
+
+        async def run_stdio_async(self) -> None:
+            raise RuntimeError("The 'mcp' package is not installed.")
+
+logger = logging.getLogger("autovault.mcp.network")
 app = MCPServer("autovault-network-monitor")
 
 
+def _extract_port(addr: Optional[str]) -> Optional[int]:
+    if not addr or ":" not in addr:
+        return None
+    try:
+        return int(addr.rsplit(":", 1)[1])
+    except ValueError:
+        return None
+
+
 def get_network_connections() -> List[Dict[str, Any]]:
-    """Get all active network connections."""
+    """Get active network connections."""
     if psutil is None:
         return [{"error": "psutil not installed"}]
 
-    connections = []
+    connections: List[Dict[str, Any]] = []
     for conn in psutil.net_connections():
         try:
             connections.append({
@@ -44,7 +53,7 @@ def get_network_connections() -> List[Dict[str, Any]]:
                 "laddr": f"{conn.laddr.ip}:{conn.laddr.port}" if conn.laddr else None,
                 "raddr": f"{conn.raddr.ip}:{conn.raddr.port}" if conn.raddr else None,
                 "status": conn.status,
-                "pid": conn.pid
+                "pid": conn.pid,
             })
         except Exception:
             continue
@@ -65,42 +74,44 @@ def get_network_io() -> Dict[str, Any]:
         "errin": io.errin,
         "errout": io.errout,
         "dropin": io.dropin,
-        "dropout": io.dropout
+        "dropout": io.dropout,
     }
 
 
 def get_listening_ports() -> List[Dict[str, Any]]:
-    """Get all listening ports."""
+    """Get listening ports and owning process names."""
     if psutil is None:
         return [{"error": "psutil not installed"}]
 
-    ports = []
+    ports: List[Dict[str, Any]] = []
     for conn in psutil.net_connections():
-        if conn.status == 'LISTEN':
+        if conn.status == "LISTEN" and conn.laddr:
             try:
-                ports.append({
-                    "port": conn.laddr.port,
-                    "ip": conn.laddr.ip,
-                    "pid": conn.pid,
-                    "process": psutil.Process(conn.pid).name() if conn.pid else "unknown"
-                })
+                proc_name = psutil.Process(conn.pid).name() if conn.pid else "unknown"
             except Exception:
-                continue
+                proc_name = "unknown"
+            ports.append({
+                "port": conn.laddr.port,
+                "ip": conn.laddr.ip,
+                "pid": conn.pid,
+                "process": proc_name,
+            })
     return ports
 
 
-def analyze_connection_patterns(connections: List[Dict]) -> Dict[str, Any]:
-    """Analyze connection patterns for anomalies."""
-    analysis = {
+def analyze_connection_patterns(connections: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Analyze socket connection patterns for anomalies."""
+    analysis: Dict[str, Any] = {
         "total_connections": len(connections),
         "established": 0,
         "listening": 0,
         "time_wait": 0,
         "close_wait": 0,
-        "foreign_ips": set(),
+        "foreign_ips": [],
         "high_port_count": 0,
-        "suspicious_patterns": []
+        "suspicious_patterns": [],
     }
+    foreign_ips = set()
 
     for conn in connections:
         status = conn.get("status", "")
@@ -113,19 +124,17 @@ def analyze_connection_patterns(connections: List[Dict]) -> Dict[str, Any]:
         elif status == "CLOSE_WAIT":
             analysis["close_wait"] += 1
 
-        raddr = conn.get("raddr", "")
+        raddr = conn.get("raddr") or ""
         if raddr:
-            ip = raddr.split(":")[0] if ":" in raddr else raddr
-            analysis["foreign_ips"].add(ip)
+            ip = raddr.rsplit(":", 1)[0] if ":" in raddr else raddr
+            foreign_ips.add(ip)
 
-        laddr = conn.get("laddr", "")
-        if laddr and ":" in laddr:
-            port = int(laddr.split(":")[1])
-            if port > 49152:
-                analysis["high_port_count"] += 1
+        port = _extract_port(conn.get("laddr"))
+        if port is not None and port > 49152:
+            analysis["high_port_count"] += 1
 
-    analysis["foreign_ips"] = list(analysis["foreign_ips"])
-    analysis["unique_foreign_ips"] = len(analysis["foreign_ips"])
+    analysis["foreign_ips"] = sorted(foreign_ips)
+    analysis["unique_foreign_ips"] = len(foreign_ips)
 
     if analysis["established"] > 100:
         analysis["suspicious_patterns"].append("High number of established connections")
@@ -139,39 +148,22 @@ def analyze_connection_patterns(connections: List[Dict]) -> Dict[str, Any]:
     return analysis
 
 
-# ── MCP Tools (v2 API) ──────────────────────────────────────────────
-
-@app.tool(
-    name="get_network_connections",
-    description="Get all active network connections with details"
-)
+@app.tool(name="get_network_connections", description="Get all active network connections with details")
 async def tool_get_network_connections() -> str:
-    connections = get_network_connections()
-    return json.dumps(connections, indent=2)
+    return json.dumps(get_network_connections(), indent=2)
 
 
-@app.tool(
-    name="get_network_io",
-    description="Get network I/O statistics (bytes sent/received, packets, errors)"
-)
+@app.tool(name="get_network_io", description="Get network I/O statistics (bytes sent/received, packets, errors)")
 async def tool_get_network_io() -> str:
-    io_stats = get_network_io()
-    return json.dumps(io_stats, indent=2)
+    return json.dumps(get_network_io(), indent=2)
 
 
-@app.tool(
-    name="get_listening_ports",
-    description="Get all listening ports and their associated processes"
-)
+@app.tool(name="get_listening_ports", description="Get all listening ports and their associated processes")
 async def tool_get_listening_ports() -> str:
-    ports = get_listening_ports()
-    return json.dumps(ports, indent=2)
+    return json.dumps(get_listening_ports(), indent=2)
 
 
-@app.tool(
-    name="analyze_network",
-    description="Analyze network patterns for anomalies and suspicious activity"
-)
+@app.tool(name="analyze_network", description="Analyze network patterns for anomalies and suspicious activity")
 async def tool_analyze_network() -> str:
     connections = get_network_connections()
     analysis = analyze_connection_patterns(connections)
@@ -181,40 +173,29 @@ async def tool_analyze_network() -> str:
 
 @app.tool(
     name="check_suspicious_connections",
-    description="Check for connections to known suspicious ports or patterns"
+    description="Check for connections to known suspicious ports or patterns",
 )
-async def tool_check_suspicious_connections(suspicious_ports: list = None) -> str:
-    if suspicious_ports is None:
-        suspicious_ports = [4444, 5555, 6666, 7777, 8888, 9999, 1234, 31337]
-
+async def tool_check_suspicious_connections(suspicious_ports: Optional[List[int]] = None) -> str:
+    ports_list = suspicious_ports if suspicious_ports is not None else [4444, 5555, 6666, 7777, 8888, 9999, 1234, 31337]
     connections = get_network_connections()
 
     suspicious = []
     for conn in connections:
-        raddr = conn.get("raddr", "")
-        if raddr and ":" in raddr:
-            port = int(raddr.split(":")[1])
-            if port in suspicious_ports:
-                suspicious.append({
-                    "connection": conn,
-                    "reason": f"Connected to suspicious port {port}"
-                })
+        port = _extract_port(conn.get("raddr"))
+        if port is not None and port in ports_list:
+            suspicious.append({"connection": conn, "reason": f"Connected to suspicious port {port}"})
 
     result = {
         "suspicious_connections": suspicious,
         "total_checked": len(connections),
         "suspicious_count": len(suspicious),
-        "suspicious_ports_checked": suspicious_ports
+        "suspicious_ports_checked": ports_list,
     }
-
     return json.dumps(result, indent=2)
 
 
-# ── Server Entry Point ───────────────────────────────────────────────
-
-async def main():
-    """Run the MCP server."""
-    print("AutoVault Network Monitor MCP Server starting...", file=sys.stderr)
+async def main() -> None:
+    logger.info("AutoVault Network Monitor MCP Server starting...")
     await app.run_stdio_async()
 
 

@@ -1,11 +1,16 @@
 import time
-from typing import List
+from collections import deque
+from typing import Deque, List, Optional
 from app.models.schemas import SystemLogEntry
 
+
 class ObservabilityLogger:
-    """In-memory trace and metric logger."""
-    def __init__(self):
-        self.logs: List[SystemLogEntry] = []
+    """Bounded in-memory trace and metric logger."""
+
+    MAX_LOGS = 1000
+
+    def __init__(self) -> None:
+        self.logs: Deque[SystemLogEntry] = deque(maxlen=self.MAX_LOGS)
 
     def log_request(
         self,
@@ -19,7 +24,7 @@ class ObservabilityLogger:
         tokens_used: int,
         cost_usd: float,
         citation_valid: bool,
-        error: str = None
+        error: Optional[str] = None,
     ) -> SystemLogEntry:
         entry = SystemLogEntry(
             request_id=request_id,
@@ -33,12 +38,13 @@ class ObservabilityLogger:
             cost_usd=round(cost_usd, 6),
             citation_valid=citation_valid,
             error=error,
-            timestamp=time.time()
+            timestamp=time.time(),
         )
         self.logs.append(entry)
         return entry
 
     def get_logs(self, limit: int = 50) -> List[SystemLogEntry]:
         return sorted(self.logs, key=lambda x: x.timestamp, reverse=True)[:limit]
+
 
 logger_instance = ObservabilityLogger()

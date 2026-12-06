@@ -43,8 +43,8 @@ def chunk_text(
         if not chunk_str:
             continue
 
-        # Content hash deduplication
-        chunk_hash = hashlib.md5(chunk_str.encode("utf-8")).hexdigest()
+        # Content hash deduplication (non-cryptographic)
+        chunk_hash = hashlib.sha256(chunk_str.encode("utf-8")).hexdigest()
         if chunk_hash in seen_hashes:
             continue
         seen_hashes.add(chunk_hash)

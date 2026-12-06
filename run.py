@@ -83,7 +83,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Run AutoVault Ransomware Alert locally")
     parser.add_argument("--web-port", type=int, default=int(os.environ.get("WEB_PORT", "8080")))
     parser.add_argument("--api-port", type=int, default=int(os.environ.get("API_PORT", "8000")))
-    parser.add_argument("--api-host", default=os.environ.get("API_HOST", "0.0.0.0"))
+    parser.add_argument("--api-host", default=os.environ.get("API_HOST", "127.0.0.1"))
     parser.add_argument("--no-api", action="store_true", help="Skip starting FastAPI search/eval API")
     args = parser.parse_args()
 

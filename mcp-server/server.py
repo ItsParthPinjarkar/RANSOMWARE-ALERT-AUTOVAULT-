@@ -1,143 +1,128 @@
-"""
-AutoVault MCP Server — Exposes security monitoring tools for TrueForge agent.
+"""AutoVault MCP Server — Exposes security monitoring tools for TrueForge agent.
 
 MCP SDK v2 compatible — uses MCPServer and @app.tool() decorator.
-
-This server provides MCP tools that the TrueForge agent can use to:
-- Monitor file systems for ransomware activity
-- Analyze threat intelligence
-- Execute safe sandbox operations
-- Interact with blockchain vault
-- Manage IPFS snapshots
 """
 
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
 import os
 import sys
-import json
-import hashlib
-import math
 import time
-from typing import Any, Dict, Optional
 from datetime import datetime
+from typing import Any, Dict, Optional
 
-# Add parent directory to path for imports
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'agent'))
+# Ensure agent/ modules are importable
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "agent"))
 
 try:
     from mcp.server.mcpserver import MCPServer
-    from mcp.types import TextContent
 except ImportError:
-    print("Installing mcp package...")
-    os.system(f"{sys.executable} -m pip install mcp")
-    from mcp.server.mcpserver import MCPServer
-    from mcp.types import TextContent
+    class MCPServer:  # type: ignore[no-redef]
+        def __init__(self, name: str) -> None:
+            self.name = name
 
-from watchdog_monitor import FileWatcher, calculate_entropy
+        def tool(self, **_kwargs: Any):
+            return lambda fn: fn
+
+        async def run_stdio_async(self) -> None:
+            raise RuntimeError("The 'mcp' package is not installed. Run: pip install -r mcp-server/requirements.txt")
+
 from brain import ThreatBrain
+import ransim
+from security_utils import calculate_file_entropy_safe, resolve_safe_path
+from watchdog_monitor import FileWatcher
 
-
-# Initialize MCP server (v2 API)
+logger = logging.getLogger("autovault.mcp.core")
 app = MCPServer("autovault-security-agent")
 
-# Global state
 watcher: Optional[FileWatcher] = None
 brain: Optional[ThreatBrain] = None
-vault_state = {
+vault_state: Dict[str, Any] = {
     "latest_cid": None,
     "latest_tx": None,
     "snapshots": [],
     "lockdowns": [],
-    "network_blocked": False
+    "network_blocked": False,
 }
 
 
 def calculate_file_entropy(filepath: str) -> float:
-    """Calculate Shannon entropy of a file."""
-    try:
-        with open(filepath, 'rb') as f:
-            data = f.read()
-            if not data:
-                return 0.0
-            byte_freq = {}
-            for byte in data:
-                byte_freq[byte] = byte_freq.get(byte, 0) + 1
-            length = len(data)
-            entropy = -sum((count / length) * math.log2(count / length) for count in byte_freq.values())
-            return entropy
-    except Exception:
-        return 0.0
+    """Calculate bounded Shannon entropy of a file."""
+    return calculate_file_entropy_safe(filepath)
 
 
-def _scan_directory(directory: str) -> Dict[str, Any]:
-    """Scan a directory for file statistics."""
-    results = {
+def _scan_directory(directory: str, allowed_base: Optional[str] = None) -> Dict[str, Any]:
+    """Scan a validated directory for ransomware indicators."""
+    safe_dir = resolve_safe_path(directory, allowed_base=allowed_base)
+    results: Dict[str, Any] = {
         "total_files": 0,
         "high_entropy_files": [],
         "recently_modified": [],
         "suspicious_extensions": [],
-        "directory": directory
+        "directory": str(safe_dir),
     }
 
-    suspicious_exts = {'.locked', '.encrypted', '.enc', '.crypto', '.crypted'}
+    suspicious_exts = {".locked", ".encrypted", ".enc", ".crypto", ".crypted"}
+    now = time.time()
 
-    try:
-        now = time.time()
-        for entry in os.scandir(directory):
-            if entry.is_file():
-                results["total_files"] += 1
-                stat = entry.stat()
+    with os.scandir(safe_dir) as entries:
+        for entry in entries:
+            if not entry.is_file():
+                continue
+            results["total_files"] += 1
+            stat = entry.stat()
 
-                entropy = calculate_file_entropy(entry.path)
-                if entropy > 7.5:
-                    results["high_entropy_files"].append({
-                        "name": entry.name,
-                        "entropy": round(entropy, 2),
-                        "size": stat.st_size
-                    })
+            entropy = calculate_file_entropy(entry.path)
+            if entropy > 7.5:
+                results["high_entropy_files"].append({
+                    "name": entry.name,
+                    "entropy": round(entropy, 2),
+                    "size": stat.st_size,
+                })
 
-                if now - stat.st_mtime < 60:
-                    results["recently_modified"].append({
-                        "name": entry.name,
-                        "modified_ago": round(now - stat.st_mtime, 1),
-                        "size": stat.st_size
-                    })
+            if now - stat.st_mtime < 60:
+                results["recently_modified"].append({
+                    "name": entry.name,
+                    "modified_ago": round(now - stat.st_mtime, 1),
+                    "size": stat.st_size,
+                })
 
-                _, ext = os.path.splitext(entry.name)
-                if ext.lower() in suspicious_exts:
-                    results["suspicious_extensions"].append(entry.name)
-
-    except Exception as e:
-        results["error"] = str(e)
+            _, ext = os.path.splitext(entry.name)
+            if ext.lower() in suspicious_exts:
+                results["suspicious_extensions"].append(entry.name)
 
     return results
 
 
-def get_recommendation(analysis: Dict) -> str:
-    """Get human-readable recommendation based on analysis."""
-    if analysis.get("threat_level") == "CRITICAL":
-        return "IMMEDIATE ACTION REQUIRED: Initiate lockdown, suspend process, and block network. This looks like active ransomware encryption."
-    elif analysis.get("threat_level") == "HIGH":
-        return "Investigate immediately. High anomaly score suggests potential ransomware activity. Monitor closely."
-    elif analysis.get("threat_level") == "ELEVATED":
-        return "Monitor closely. Some unusual activity detected but may be benign. Continue watching."
-    else:
-        return "System appears normal. No action required."
+def get_recommendation(analysis: Dict[str, Any]) -> str:
+    """Return human-readable response recommendation based on threat level."""
+    level = analysis.get("threat_level")
+    if level == "CRITICAL":
+        return "IMMEDIATE ACTION REQUIRED: Initiate lockdown, suspend process, and block network."
+    if level == "HIGH":
+        return "Investigate immediately. High anomaly score suggests potential ransomware activity."
+    if level == "ELEVATED":
+        return "Monitor closely. Some unusual activity detected; continue watching."
+    return "System appears normal. No action required."
 
-
-# ── MCP Tools (v2 API) ──────────────────────────────────────────────
 
 @app.tool(
     name="scan_directory",
-    description="Scan a directory for ransomware indicators: high-entropy files, suspicious extensions, recent modifications"
+    description="Scan a directory for ransomware indicators: high-entropy files, suspicious extensions, recent modifications",
 )
 async def tool_scan_directory(directory: str) -> str:
-    results = _scan_directory(directory)
-    return json.dumps(results, indent=2)
+    try:
+        return json.dumps(_scan_directory(directory), indent=2)
+    except (ValueError, OSError) as exc:
+        return json.dumps({"error": str(exc)}, indent=2)
 
 
 @app.tool(
     name="analyze_threat",
-    description="Analyze file system telemetry to detect ransomware activity using ML model"
+    description="Analyze file system telemetry to detect ransomware activity using ML model",
 )
 async def tool_analyze_threat(entropy: float, io_velocity: int, extension_churn: int) -> str:
     global brain
@@ -152,7 +137,7 @@ async def tool_analyze_threat(entropy: float, io_velocity: int, extension_churn:
 
 @app.tool(
     name="get_vault_status",
-    description="Get current blockchain vault status including latest CID, transaction hash, and lockdown history"
+    description="Get current blockchain vault status including latest CID, transaction hash, and lockdown history",
 )
 async def tool_get_vault_status() -> str:
     return json.dumps(vault_state, indent=2)
@@ -160,98 +145,102 @@ async def tool_get_vault_status() -> str:
 
 @app.tool(
     name="create_snapshot",
-    description="Create a snapshot of the monitored directory and pin to IPFS"
+    description="Create a snapshot digest of the monitored directory",
 )
 async def tool_create_snapshot(directory: str) -> str:
-    h = hashlib.sha256()
-
     try:
-        for entry in os.scandir(directory):
-            if entry.is_file():
-                with open(entry.path, 'rb') as f:
-                    h.update(f.read())
-    except Exception as e:
-        return json.dumps({"error": str(e)})
+        safe_dir = resolve_safe_path(directory)
+        h = hashlib.sha256()
+        with os.scandir(safe_dir) as entries:
+            for entry in sorted(entries, key=lambda e: e.name):
+                if entry.is_file():
+                    with open(entry.path, "rb") as fh:
+                        while chunk := fh.read(65536):
+                            h.update(chunk)
+    except (ValueError, OSError) as exc:
+        return json.dumps({"error": str(exc)}, indent=2)
 
     cid = f"QmAutoVault{h.hexdigest()[:20]}"
     vault_state["latest_cid"] = cid
     vault_state["snapshots"].append({
         "cid": cid,
-        "directory": directory,
-        "timestamp": datetime.now().isoformat()
+        "directory": str(safe_dir),
+        "timestamp": datetime.now().isoformat(),
     })
 
     return json.dumps({
         "success": True,
         "cid": cid,
-        "snapshots_count": len(vault_state["snapshots"])
+        "snapshots_count": len(vault_state["snapshots"]),
     }, indent=2)
 
 
 @app.tool(
     name="analyze_file",
-    description="Analyze a specific file for ransomware indicators (entropy, content patterns)"
+    description="Analyze a specific file for ransomware indicators (entropy, content patterns)",
 )
 async def tool_analyze_file(filepath: str) -> str:
-    if not os.path.exists(filepath):
-        return json.dumps({"error": f"File not found: {filepath}"})
+    try:
+        safe_file = resolve_safe_path(filepath)
+    except ValueError as exc:
+        return json.dumps({"error": str(exc)}, indent=2)
 
-    entropy = calculate_file_entropy(filepath)
-    stat = os.stat(filepath)
+    if not safe_file.is_file():
+        return json.dumps({"error": f"File not found: {safe_file}"}, indent=2)
+
+    entropy = calculate_file_entropy(str(safe_file))
+    stat = safe_file.stat()
 
     analysis = {
-        "filepath": filepath,
+        "filepath": str(safe_file),
         "size": stat.st_size,
         "entropy": round(entropy, 2),
         "entropy_level": "HIGH" if entropy > 7.5 else "NORMAL",
         "last_modified": datetime.fromtimestamp(stat.st_mtime).isoformat(),
-        "is_suspicious": entropy > 7.5 or any(
-            filepath.endswith(ext) for ext in ['.locked', '.encrypted', '.enc']
-        ),
-        "recommendation": "Investigate immediately" if entropy > 7.5 else "Normal"
+        "is_suspicious": entropy > 7.5 or str(safe_file).endswith((".locked", ".encrypted", ".enc")),
+        "recommendation": "Investigate immediately" if entropy > 7.5 else "Normal",
     }
-
     return json.dumps(analysis, indent=2)
 
 
 @app.tool(
     name="get_system_health",
-    description="Get overall system health metrics including monitored processes, disk usage, and threat history"
+    description="Get overall system health metrics including monitored processes, disk usage, and threat history",
 )
 async def tool_get_system_health() -> str:
     health = {
         "timestamp": datetime.now().isoformat(),
         "vault_state": vault_state,
-        "watcher_active": watcher is not None and watcher.running if watcher else False,
+        "watcher_active": watcher is not None and watcher.running,
         "brain_active": brain is not None,
         "total_snapshots": len(vault_state["snapshots"]),
         "total_lockdowns": len(vault_state["lockdowns"]),
-        "network_blocked": vault_state["network_blocked"]
+        "network_blocked": vault_state["network_blocked"],
     }
-
     return json.dumps(health, indent=2)
 
 
 @app.tool(
     name="simulate_normal_activity",
-    description="Generate normal file activity for testing/demonstration purposes"
+    description="Generate bounded normal file activity for testing/demonstration purposes",
 )
 async def tool_simulate_normal_activity(directory: str) -> str:
-    import ransim
-    ransim.setup_test_vault(directory)
-    ransim.simulate_normal_activity(directory)
-
-    return json.dumps({
-        "success": True,
-        "message": f"Normal activity started in {directory}"
-    })
+    try:
+        safe_dir = resolve_safe_path(directory)
+        ransim.setup_test_vault(str(safe_dir))
+        ransim.simulate_normal_activity(str(safe_dir), max_ticks=10)
+        return json.dumps({"success": True, "message": f"Bounded normal activity started in {safe_dir}"})
+    except (ValueError, OSError) as exc:
+        return json.dumps({"error": str(exc)}, indent=2)
 
 
 @app.tool(
     name="investigate_process",
-    description="Investigate a suspicious process: check its open files, network connections, and resource usage"
+    description="Investigate a suspicious process: check its open files, network connections, and resource usage",
 )
 async def tool_investigate_process(pid: int) -> str:
+    if not isinstance(pid, int) or pid <= 0:
+        return json.dumps({"error": "PID must be a positive integer"}, indent=2)
     try:
         import psutil
         proc = psutil.Process(pid)
@@ -263,32 +252,29 @@ async def tool_investigate_process(pid: int) -> str:
             "memory_percent": proc.memory_percent(),
             "create_time": datetime.fromtimestamp(proc.create_time()).isoformat(),
             "open_files": [{"path": f.path, "fd": f.fd} for f in proc.open_files()[:10]],
-            "connections": [{"fd": c.fd, "family": str(c.family), "type": str(c.type)} for c in proc.connections()[:5]],
-            "is_suspicious": proc.cpu_percent() > 80 or len(proc.open_files()) > 50
+            "connections": [{"fd": c.fd, "family": str(c.family), "type": str(c.type)} for c in proc.net_connections()[:5]],
+            "is_suspicious": proc.cpu_percent() > 80 or len(proc.open_files()) > 50,
         }
     except ImportError:
         info = {"error": "psutil not installed"}
-    except Exception as e:
-        info = {"error": str(e)}
+    except Exception as exc:
+        info = {"error": str(exc)}
 
     return json.dumps(info, indent=2)
 
 
-# ── Server Entry Point ───────────────────────────────────────────────
-
-async def main():
+async def main() -> None:
     """Run the MCP server."""
     global watcher, brain
-
-    # Initialize components
     try:
-        watcher = FileWatcher("./test_vault")
+        safe_vault = resolve_safe_path("./agent/test_vault")
+        watcher = FileWatcher(str(safe_vault))
         brain = ThreatBrain()
         watcher.start()
-    except Exception as e:
-        print(f"Warning: Could not initialize watcher/brain: {e}", file=sys.stderr)
+    except Exception as exc:
+        logger.warning("Could not initialize watcher/brain: %s", exc)
 
-    print("AutoVault MCP Server starting...", file=sys.stderr)
+    logger.info("AutoVault MCP Server starting...")
     await app.run_stdio_async()
 
 
