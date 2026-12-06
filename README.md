@@ -2,7 +2,7 @@
 
 [![Branch](https://img.shields.io/badge/Branch-hack2skill--submission-00ffaa?style=for-the-badge)](https://github.com/ItsParthPinjarkar/RANSOMWARE-ALERT-AUTOVAULT-)
 [![Python](https://img.shields.io/badge/Python-3.12.10-blue?style=for-the-badge&logo=python)](requirements.txt)
-[![Tests](https://img.shields.io/badge/Pytest-22%20Passed%20(78%25%20Cov)-00c853?style=for-the-badge)](#testing--security-verification)
+[![Tests](https://img.shields.io/badge/Pytest-22%20Passed%20(74%25%20Cov)-00c853?style=for-the-badge)](#testing--security-verification)
 [![Security](https://img.shields.io/badge/Bandit%20Medium%2FHigh-0%20Issues-00c853?style=for-the-badge)](#testing--security-verification)
 [![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
 
@@ -118,7 +118,7 @@ Measured held-out test set results (`24` unseen sessions / `480` windows; saved 
 
 Measured on `Windows-10-10.0.19045-SP0` (`8` logical CPU cores, `15.9 GB` RAM, Python `3.12.10`, saved in `ml/benchmark_report.json`):
 - **Single-Event Inference (`500` iterations)**: Mean `24.536 ms` · p50 `19.0903 ms` · p95 `47.2536 ms` · Max `125.6185 ms`
-- **End-to-End Simulated File Burst Detection (`FileWatcher` + `ThreatBrain`)**: `456.69 ms` (`192.74 ms` observed in `scripts/run_demo_e2e.py`)
+- **End-to-End Simulated File Burst Detection (`FileWatcher` + `ThreatBrain`)**: `456.69 ms` (`~190 ms` observed in `scripts/run_demo_e2e.py`)
 - **Process Memory (RSS)**: `164.50 MB` before load -> `165.09 MB` after 500 inferences (`~0.59 MB` delta)
 
 ---
@@ -234,9 +234,9 @@ npm audit
 ```
 
 **Latest Verified Results**:
-- `pytest`: **22 passed** (`78%` line coverage across `agent/`, `app/`, `ml/`, `eval/`, `scripts/`, `1,478` statements)
-- `eval.run_eval`: **PASS** (`Recall@5 1.0000`, `Faithfulness 0.8983`, `Citation Accuracy 1.0000`, `p95 Latency 0.00ms` across `4` golden queries)
-- `bandit -r ... -ll`: **0 Medium / 0 High** severity issues across `3,018` lines
+- `pytest`: **22 passed** (`74%` line coverage across `agent/`, `app/`, `ml/`, `eval/`, `scripts/`, `1,551` statements)
+- `eval.run_eval`: **PASS** (`Recall@5 1.0000`, `Faithfulness 0.8983`, `Citation Accuracy 1.0000`, `p95 Latency 1.00ms` across `4` golden queries)
+- `bandit -r ... -ll`: **0 Medium / 0 High** severity issues across `3,211` lines (`0` skipped)
 - `mypy app ml`: **0 errors** across `11` source files
 - `npm run lint` (`oxlint`): **0 warnings, 0 errors** across `6` files
 - `npm run build` (`vite build`): **PASS** (`dist/` built cleanly in `~229 ms`)
@@ -250,13 +250,13 @@ npm audit
 ```text
 [1/5] Loaded model artifact: threat_models_v1.joblib
       Brain active: XGBoost+IsolationForest (xgb_thr=0.5, iso_thr=0.07)
-[2/5] Simulating benign workspace activity in sandbox: autovault_e2e_410m70p3
+[2/5] Simulating benign workspace activity in sandbox: autovault_e2e_bzkggwjm
       Benign files=8 | entropy=4.72 | io_vel=8 | churn=0 | verdict=NORMAL (xgb_prob=0.0009)
 [3/5] Simulating high-entropy ransomware-pattern burst (harmless .locked test files)...
-      Attack files=6 | entropy=7.83 | io_vel=14 | churn=6 | verdict=CRITICAL (xgb_prob=0.9988, detect_time=192.74 ms)
+      Attack files=6 | entropy=7.83 | io_vel=14 | churn=6 | verdict=CRITICAL (xgb_prob=0.9988, detect_time=189.61 ms)
 [4/5] Taking reversible vault snapshot & logging audit trail (DEMO_MODE)...
-      Snapshot CID=QmDemo5ae01b5e6b9a3b83d3c5 | Demo TX=0xeca570f5888e5d2d4eb2f88dc1676a45cc01e1fae6afcc05e31743c9fbd27656 | Enforcer={'suspended': True, 'network_blocked': True, 'pid': 9624, 'cid': 'QmDemo5ae01b5e6b9a3b83d3c5', 'simulated': True}
-[5/5] E2E demo completed cleanly in 1208.2 ms.
+      Snapshot CID=QmDemo5ae01b5e6b9a3b83d3c5 | Demo TX=0xf11e44de08216a84a3dc905452a94c049862e0f016e38f20642575a0c11534cc | Enforcer={'suspended': True, 'network_blocked': True, 'pid': 17060, 'cid': 'QmDemo5ae01b5e6b9a3b83d3c5', 'simulated': True}
+[5/5] E2E demo completed cleanly in 1024.52 ms.
 ```
 
 > **Note on Browser Visual Verification**: Interactive Chrome DevTools click-through against `http://localhost:8080/` requires an active Chrome session with `chrome://inspect/#remote-debugging` enabled and could not attach inside the headless CLI workspace (`DevToolsActivePort` absent). Server startup (`python run.py` binding `:8765`, `:8080`, `:8000`), `vite build`, `oxlint`, inline HTML script parsing, and Python WebSocket/FastAPI protocol integration tests all pass cleanly.
