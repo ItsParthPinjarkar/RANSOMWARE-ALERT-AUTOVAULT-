@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -64,14 +65,15 @@ async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONR
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(_request: Request, exc: RequestValidationError) -> JSONResponse:
+    safe_errors = jsonable_encoder(exc.errors())
     return JSONResponse(
         status_code=422,
         content={
-            "detail": exc.errors(),
+            "detail": safe_errors,
             "error": {
                 "code": 422,
                 "message": "Request validation failed",
-                "details": exc.errors(),
+                "details": safe_errors,
             },
         },
     )

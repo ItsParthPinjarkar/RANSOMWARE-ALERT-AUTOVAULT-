@@ -109,10 +109,10 @@ def run_evaluation_suite():
         print("\n[FAIL] EVALUATION FAILED THRESHOLD CHECKS:")
         for failure in failures:
             print(f"  - {failure}")
-        sys.exit(1)
+        return False
     else:
         print("\n[PASS] ALL EVALUATION METRICS PASSED THRESHOLD CHECKS!")
-        sys.exit(0)
+        return True
 
 if __name__ == "__main__":
-    run_evaluation_suite()
+    sys.exit(0 if run_evaluation_suite() else 1)
