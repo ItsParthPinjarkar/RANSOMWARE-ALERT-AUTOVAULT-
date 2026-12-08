@@ -28,7 +28,7 @@ jobs:
         run: python -m ml.train
 
       - name: Run pytest suite with coverage gate
-        run: pytest --cov=agent --cov=app --cov=ml --cov=eval --cov=scripts --cov-report=term-missing --cov-fail-under=80 -v
+        run: python -m pytest --cov=agent --cov=app --cov=ml --cov=eval --cov=scripts --cov-report=term-missing --cov-fail-under=80 -v
 
       - name: Run reproducible ML, RAG, and E2E checks
         run: |
