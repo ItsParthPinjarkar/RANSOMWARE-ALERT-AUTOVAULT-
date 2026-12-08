@@ -6,7 +6,7 @@
 
 [![Branch](https://img.shields.io/badge/Branch-main%20(single)-00ffaa?style=for-the-badge)](https://github.com/ItsParthPinjarkar/RANSOMWARE-ALERT-AUTOVAULT-)
 [![Python](https://img.shields.io/badge/Python-3.12.10-blue?style=for-the-badge&logo=python)](requirements.txt)
-[![Tests](https://img.shields.io/badge/Pytest-26%20Passed%20(86%25%20Cov)-00c853?style=for-the-badge)](#testing--security-verification)
+[![Tests](https://img.shields.io/badge/Pytest-26%20Passed%20(87%25%20Cov)-00c853?style=for-the-badge)](#testing--security-verification)
 [![Security](https://img.shields.io/badge/Bandit%20Med%2FHigh-0%20Issues-00c853?style=for-the-badge)](#testing--security-verification)
 [![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
 
@@ -89,7 +89,7 @@ flowchart TB
 
 ## 5. Tech Stack
 
-- **Python `3.12.10`**: `fastapi==0.128.8`, `uvicorn==0.52.4`, `pydantic==2.12.5`, `websockets==16.1.1`, `xgboost==3.4.1`, `scikit-learn==1.9.0`, `numpy==2.4.6`, `scipy==1.15.3`, `joblib==1.6.0`, `psutil==7.2.2`, `web3==8.0.0`, `requests==2.32.5`, `mcp==2.2.0`
+- **Python `3.12.10`**: `fastapi==0.165.2`, `uvicorn==0.52.4`, `pydantic==2.12.5`, `websockets==16.1.1`, `xgboost==3.4.1`, `scikit-learn==1.9.0`, `numpy==2.4.6`, `scipy==1.15.3`, `joblib==1.6.0`, `psutil==7.2.2`, `web3==8.0.0`, `requests==2.34.2`, `mcp==2.2.0`
 - **Frontend**: Vanilla ES Modules + Chart.js (`dashboard/`), React `19` + Vite `8.4.1` (`src/App.jsx`), `oxlint`
 - **QA & Security**: `pytest==9.1.1`, `pytest-cov==7.1.0`, `httpx==0.28.1`, `bandit`, `mypy==2.4.0`, `npm audit`
 
@@ -170,7 +170,7 @@ npm audit
 ```
 
 **Latest Verified Results (Branch `main`):**
-- **`pytest`**: **26 passed in 21.01s** (`86%` total line coverage across `1,637` statements; `ml.dataset` 100%, `agent.security_utils` 100%, `app.retrieval.hybrid_reranker` 99%, `app.models.schemas` 97%, `app.main` 95%, `agent.watchdog_monitor` 95%, `agent.ransim` 92%, `agent.brain` 87%)
+- **`pytest`**: **26 passed in 20.81s** (`87%` total line coverage [`86.51%`] across `1,638` statements; `ml.dataset` 100%, `agent.security_utils` 100%, `app.retrieval.hybrid_reranker` 99%, `app.models.schemas` 97%, `app.main` 95%, `agent.watchdog_monitor` 95%, `agent.ransim` 92%, `agent.brain` 87%)
 - **`mypy app ml`**: `0` errors across `11` source files
 - **`bandit -r ... -ll`**: `0` Medium / `0` High severity issues across `3,324` lines (`0` skipped)
 - **`oxlint` & `vite build`**: `0` warnings/errors; production bundle built in `130 ms`

@@ -1,5 +1,5 @@
 # Pinned runtime and ML dependencies for AutoVault / Ransomware Alert (Python 3.12)
-fastapi==0.128.8
+fastapi==0.165.2
 uvicorn==0.52.4
 pydantic==2.12.5
 scikit-learn==1.9.0
@@ -10,6 +10,6 @@ joblib==1.6.0
 websockets==16.1.1
 psutil==7.2.2
 web3==8.0.0
-requests==2.32.5
+requests==2.34.2
 PyYAML==6.0.3
 mcp==2.2.0
