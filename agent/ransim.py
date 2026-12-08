@@ -33,7 +33,8 @@ def setup_test_vault(folder: str) -> None:
     for filename in files:
         filepath = os.path.join(folder, filename)
         with open(filepath, "w", encoding="utf-8") as fh:
-            fh.write(f"Sample content for {filename}\nGenerated at {datetime.datetime.now().isoformat()}")
+            prefix = "# " if filename.endswith(".py") else ""
+            fh.write(f"{prefix}Sample content for {filename}\n{prefix}Generated at {datetime.datetime.now().isoformat()}")
 
 
 def _ransim_thread(folder: str, speed: float) -> None:

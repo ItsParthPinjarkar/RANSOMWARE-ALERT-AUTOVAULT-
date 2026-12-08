@@ -10,11 +10,16 @@ export default function App() {
   const toggleBtnRef = useRef(null);
 
   // Search & QA State
-  const [query, setQuery] = useState("What is the remote work policy?");
+  const [workspaceId, setWorkspaceId] = useState("ws_secops");
+  const [query, setQuery] = useState("What is the MITRE T1486 containment protocol?");
   const [searchType, setSearchType] = useState("hybrid");
   const [topK, setTopK] = useState(5);
   const [answerData, setAnswerData] = useState(null);
   const [isSearching, setIsSearching] = useState(false);
+
+  // Live Threat Analyzer State (POST /api/v1/security/analyze)
+  const [analyzeResult, setAnalyzeResult] = useState(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   // Document Ingestion & File Upload State
   const [selectedFile, setSelectedFile] = useState(null);
@@ -112,7 +117,7 @@ export default function App() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          workspace_id: "ws_default",
+          workspace_id: workspaceId,
           query: query,
           search_type: searchType,
           top_k: topK
@@ -168,7 +173,7 @@ export default function App() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          workspace_id: "ws_default",
+          workspace_id: workspaceId,
           filename: filename,
           content: docContent,
           file_type: fileType
@@ -211,6 +216,32 @@ export default function App() {
       setApiError(`Backend API offline (${err?.message || "connection refused"}). Start with \`python run.py\`.`);
     } finally {
       setIsEvalRunning(false);
+    }
+  };
+
+  const runLiveThreatCheck = async (entropy, ioVelocity, extensionChurn) => {
+    setIsAnalyzing(true);
+    setApiError(null);
+    try {
+      const res = await fetch(`${API_BASE}/api/v1/security/analyze`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          entropy,
+          io_velocity: ioVelocity,
+          extension_churn: extensionChurn,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setAnalyzeResult(data);
+      } else {
+        setApiError(data?.error?.message || `Threat analyze failed (HTTP ${res.status})`);
+      }
+    } catch (err) {
+      setApiError(`Backend API unreachable (${err?.message || "offline"}). Start with: python run.py`);
+    } finally {
+      setIsAnalyzing(false);
     }
   };
 
@@ -383,8 +414,8 @@ export default function App() {
       >
         <div className="studio-header">
           <div className="studio-title">
-            <span>ECHOID AI Search & Evaluation Studio</span>
-            <span className="studio-badge">HYBRID RETRIEVAL v0.1</span>
+            <span>AutoVault SecOps &amp; Evaluation Studio</span>
+            <span className="studio-badge">HYBRID SECOPS v0.2</span>
           </div>
           <button className="studio-close-btn" onClick={() => setIsStudioOpen(false)}>
             [ EXIT STUDIO ESC ]
@@ -434,7 +465,20 @@ export default function App() {
                     placeholder="Enter query string..."
                   />
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 140px', gap: '16px', marginTop: '20px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 140px', gap: '16px', marginTop: '20px' }}>
+                    <div>
+                      <label style={{ fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--text-dim)' }}>WORKSPACE</label>
+                      <select
+                        className="studio-input"
+                        style={{ fontSize: '13px', paddingTop: '6px' }}
+                        value={workspaceId}
+                        onChange={(e) => setWorkspaceId(e.target.value)}
+                      >
+                        <option value="ws_secops">SECOPS PLAYBOOKS (MITRE T1486)</option>
+                        <option value="ws_default">COMPANY POLICY BASELINE</option>
+                      </select>
+                    </div>
+
                     <div>
                       <label style={{ fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--text-dim)' }}>SEARCH MODE</label>
                       <select
@@ -657,6 +701,41 @@ export default function App() {
                   <div className="studio-metric-val">{evalMetrics && evalMetrics.p95Latency !== '—' ? `${evalMetrics.p95Latency}ms` : '—'}</div>
                   <div style={{ fontSize: '10px', fontFamily: 'var(--font-mono)', color: 'var(--text-dim)', marginTop: '6px' }}>python -m scripts.benchmark</div>
                 </div>
+              </div>
+
+              <div className="studio-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                  <div className="studio-card-title" style={{ margin: 0 }}>Live ML Threat Analyzer (`POST /api/v1/security/analyze`)</div>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button
+                      type="button"
+                      className="btn btn--outline"
+                      style={{ padding: '6px 12px', fontSize: '11px' }}
+                      onClick={() => runLiveThreatCheck(3.6, 5.0, 0)}
+                      disabled={isAnalyzing}
+                    >
+                      TEST BENIGN (3.6b)
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn--solid"
+                      style={{ padding: '6px 12px', fontSize: '11px' }}
+                      onClick={() => runLiveThreatCheck(7.91, 80.0, 6)}
+                      disabled={isAnalyzing}
+                    >
+                      TEST ATTACK BURST (7.91b)
+                    </button>
+                  </div>
+                </div>
+                {analyzeResult ? (
+                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', color: analyzeResult.is_threat ? 'var(--danger)' : 'var(--success)' }}>
+                    VERDICT: {analyzeResult.threat_level} | Action: {analyzeResult.recommendation} | XGB Prob: {analyzeResult.xgb_probability} | IsoForest: {analyzeResult.iso_anomaly_score} | Latency: {analyzeResult.latency_ms}ms
+                  </div>
+                ) : (
+                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', color: 'var(--text-dim)' }}>
+                    Click a preset above to run live ThreatBrain inference through FastAPI.
+                  </div>
+                )}
               </div>
 
               <div className="studio-card">

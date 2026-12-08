@@ -12,6 +12,8 @@ from security_utils import calculate_file_entropy_safe
 
 logger = logging.getLogger("autovault.watchdog")
 
+SUSPICIOUS_EXTENSIONS = (".locked", ".encrypted", ".enc", ".crypt", ".crypted", ".ransom", ".wncry")
+
 
 def calculate_entropy(filepath: str) -> float:
     """Calculate bounded Shannon entropy of a file."""
@@ -78,7 +80,7 @@ class FileWatcher:
                             if ent > max_entropy:
                                 max_entropy = ent
 
-                        if self._initialized and entry.name.endswith((".locked", ".encrypted", ".enc")):
+                        if self._initialized and entry.name.lower().endswith(SUSPICIOUS_EXTENSIONS):
                             if entry.name not in self.file_states:
                                 ext_churn += 1
 

@@ -1,19 +1,24 @@
-FROM python:3.11-slim
+FROM python:3.12-slim
 
 WORKDIR /app
 
 ENV PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1
+    PYTHONDONTWRITEBYTECODE=1 \
+    DEMO_MODE=True \
+    API_HOST=0.0.0.0 \
+    API_PORT=8000
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    && rm -rf /var/lib/apt/lists/*
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
 
-COPY pyproject.toml ./
-RUN pip install --no-cache-dir .
-
+COPY agent/ ./agent/
 COPY app/ ./app/
 COPY eval/ ./eval/
+COPY ml/ ./ml/
+COPY scripts/ ./scripts/
+COPY run.py ./
+
+RUN python -m ml.train
 
 EXPOSE 8000
 

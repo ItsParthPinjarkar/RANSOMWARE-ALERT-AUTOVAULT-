@@ -6,9 +6,8 @@ Thank you for contributing to AutoVault. This document describes the local devel
 
 ### Branch Strategy
 
-- `master` — Baseline stable branch
-- `hack2skill-submission` — Audited submission branch with verified ML, security, and frontend fixes
-- `feat/*` / `fix/*` / `security/*` — Scoped working branches created off the active baseline
+- `main` — Single verified submission & production branch
+- `feat/*` / `fix/*` / `security/*` — Scoped working branches merged back into `main`
 
 ### Making Changes
 

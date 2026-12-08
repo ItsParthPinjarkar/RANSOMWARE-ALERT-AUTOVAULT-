@@ -1,19 +1,18 @@
-version: '3.8'
-
 services:
-  api:
+  autovault-api:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: ai_search_eval_api
+    container_name: autovault_security_api
     ports:
       - "8000:8000"
     environment:
-      - ENV=production
+      - DEMO_MODE=True
+      - ALLOWED_BASE_DIR=/app
       - LOG_LEVEL=INFO
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
-      interval: 10s
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 15s
       timeout: 5s
       retries: 3
     restart: unless-stopped

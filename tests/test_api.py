@@ -185,3 +185,64 @@ def test_eval_metrics_and_suite():
     assert calculate_ndcg_at_k(["d1"], {"d1"}, k=1) == 1.0
     assert calculate_faithfulness("Remote VPN access required.", ["Company policy requires remote VPN."]) > 0.0
     assert run_evaluation_suite() is True
+
+
+def test_secops_playbook_and_security_analyze():
+    ask_resp = client.post(
+        "/api/v1/ask",
+        json={
+            "workspace_id": "ws_secops",
+            "query": "MITRE T1486 ransomware containment",
+            "search_type": "hybrid",
+            "top_k": 3,
+        },
+    )
+    assert ask_resp.status_code == 200
+    assert "T1486" in ask_resp.json()["answer"]
+
+    benign_resp = client.post(
+        "/api/v1/security/analyze",
+        json={"entropy": 3.5, "io_velocity": 4.0, "extension_churn": 0},
+    )
+    assert benign_resp.status_code == 200
+    assert benign_resp.json()["is_threat"] is False
+    assert benign_resp.json()["threat_level"] == "NORMAL"
+
+    attack_resp = client.post(
+        "/api/v1/security/analyze",
+        json={"entropy": 7.91, "io_velocity": 82.0, "extension_churn": 6},
+    )
+    assert attack_resp.status_code == 200
+    assert attack_resp.json()["is_threat"] is True
+    assert attack_resp.json()["threat_level"] == "CRITICAL"
+
+    bad_resp = client.post(
+        "/api/v1/security/analyze",
+        json={"entropy": 12.5, "io_velocity": -5.0, "extension_churn": 0},
+    )
+    assert bad_resp.status_code == 422
+
+
+def test_security_scan_folder_and_traversal_guard(tmp_path, monkeypatch):
+    from scripts.simulate_activity import run_activity_scenario
+
+    monkeypatch.setenv("ALLOWED_BASE_DIR", str(tmp_path))
+    sub = tmp_path / "vault_sample"
+    run_activity_scenario(sub, mode="mixed", seed=42)
+
+    scan_ok = client.post("/api/v1/security/scan-folder", json={"folder": "vault_sample"})
+    assert scan_ok.status_code == 200
+    body = scan_ok.json()
+    assert body["files_scanned"] == 14
+    assert body["suspicious_files"] == 6
+    assert body["max_entropy"] > 7.4
+    assert body["analysis"]["is_threat"] is True
+
+    # Traversal outside ALLOWED_BASE_DIR rejected cleanly
+    scan_trav = client.post("/api/v1/security/scan-folder", json={"folder": "../../"})
+    assert scan_trav.status_code == 403
+    assert scan_trav.json()["error"]["code"] == 403
+
+    # Missing directory rejected with 404
+    scan_missing = client.post("/api/v1/security/scan-folder", json={"folder": "does_not_exist"})
+    assert scan_missing.status_code == 404

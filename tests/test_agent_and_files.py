@@ -113,6 +113,55 @@ def test_agent_websocket_validation(tmp_path):
         assert "telemetry" in types
         assert "vault" in types
         assert types.count("error") >= 3
+
+        # Trigger lockdown & simulate_attack paths safely under DEMO_MODE
+        for extra in list(test_dir.iterdir())[2:]:
+            extra.unlink(missing_ok=True)
+        ws_actions = _FakeWebSocket([
+            json.dumps({"action": "simulate_attack"}),
+            json.dumps({"action": "lockdown"}),
+        ])
+        asyncio.run(agent.handle_client(ws_actions))
+        time.sleep(0.45)
+        assert any(m.get("type") == "lockdown" for m in ws_actions.sent)
+
+        # Test token enforcement when WS_AUTH_TOKEN is configured
+        import config as agent_cfg
+
+        orig_tok = agent_cfg.WS_AUTH_TOKEN
+        try:
+            agent_cfg.WS_AUTH_TOKEN = "unit-secret"
+            ws_auth = _FakeWebSocket([
+                json.dumps({"action": "reset"}),
+                json.dumps({"action": "reset", "token": "unit-secret"}),
+            ])
+            asyncio.run(agent.handle_client(ws_auth))
+            assert any(m.get("message") == "Unauthorized" for m in ws_auth.sent)
+        finally:
+            agent_cfg.WS_AUTH_TOKEN = orig_tok
     finally:
         import shutil
         shutil.rmtree(test_dir, ignore_errors=True)
+
+
+def test_ransim_normal_activity_and_vault_non_demo(tmp_path):
+    ransim.setup_test_vault(str(tmp_path))
+    t = ransim.simulate_normal_activity(str(tmp_path), max_ticks=1)
+    t.join(timeout=5.0)
+    ransim.stop_normal_activity()
+
+    assert enforcer.suspend_process(999999999) is False
+
+    import config as agent_cfg
+
+    orig_demo = agent_cfg.DEMO_MODE
+    orig_key = agent_cfg.PINATA_API_KEY
+    try:
+        agent_cfg.DEMO_MODE = False
+        agent_cfg.PINATA_API_KEY = ""
+        live_vault = BlockchainVault()
+        assert live_vault.take_snapshot(str(tmp_path)) == "QmMissingPinataCreds"
+        assert live_vault.trigger_lockdown_contract("QmMissingPinataCreds") == "0xErrorTx"
+    finally:
+        agent_cfg.DEMO_MODE = orig_demo
+        agent_cfg.PINATA_API_KEY = orig_key

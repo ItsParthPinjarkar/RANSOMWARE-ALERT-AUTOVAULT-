@@ -1,7 +1,7 @@
 # Phase 0 Audit & Final Verification Ledger (`CLAIMS.md`)
 
-**Initial Audit Date:** 2026-12-06 | **Post-Remediation Update:** Phases 1–7 on `hack2skill-submission`  
-**Target Submission Branch:** `hack2skill-submission` (Repo B: `ItsParthPinjarkar/RANSOMWARE-ALERT-AUTOVAULT-`)
+**Initial Audit Date:** 2026-12-06 | **Post-Remediation Update:** Unified `main` Submission Cleanup (2026-12-08)  
+**Target Single Branch:** `main` (Repo: `ItsParthPinjarkar/RANSOMWARE-ALERT-AUTOVAULT-`)
 
 ---
 
@@ -89,16 +89,17 @@
 
 ---
 
-## 5. Post-Remediation Verification Updates (Phases 1–6 on `hack2skill-submission`)
+## 5. Post-Remediation Verification Updates (Unified Single Branch `main`)
 
-| Baseline Gap # | Remediation Applied (Phase) | Updated Status | Verified Evidence |
+| Baseline Gap # | Remediation Applied | Updated Status | Verified Evidence |
 | :---: | :--- | :---: | :--- |
-| **Single-Command Startup** | Added unified `run.py` + `.env.example` (Phase 1) | **Verified** | Launches WS agent (`:8765`), dual-stack HTTP UI (`:8080`), and FastAPI (`:8000`) cleanly. |
-| **Claim #2 & #3 (ML Ensemble)** | Added session-split `ml/dataset.py`, `ml/train.py`, `ml/evaluate.py`, `scripts/benchmark.py`, and updated `agent/brain.py` (`n_jobs=1`, sanitization, fallback) (Phase 2) | **Verified (Simulated Data)** | Held-out 24-session / 480-row test split (`python -m ml.evaluate`): XGBoost F1 `0.9633` / ROC-AUC `0.9949`; Isolation Forest F1 `0.9567` / ROC-AUC `0.9815`; Rule baseline F1 `0.9049` / ROC-AUC `0.9792`. |
-| **Claim #4 & #5 (Latency & Accuracy Metrics)** | Removed unverified `99.97%` / `<180ms` strings from UI/README; replaced with measured values (Phase 1, 2, 5, 6) | **Verified (Benchmark)** | `python -m scripts.benchmark`: 500-iter inference p50 `19.09 ms`, p95 `47.25 ms`, max `125.62 ms`; simulated attack burst `456.69 ms` (`~190 ms` in `scripts/run_demo_e2e.py`). |
-| **Claim #6 (Vault Recovery)** | Hardened `agent/vault.py` timeout/redaction and labeled `DEMO_MODE=True` explicitly in UI/README/DEPLOYMENT (Phase 1, 3, 6) | **Verified (Demo Mode) / Live TX Unverified** | `test_enforcer_and_vault_safety` verifies `QmDemo...` + deterministic `0x...` log generation; live Polygon Amoy contract deploy remains optional/unexecuted without funded key. |
-| **Claim #7 (Enforcer Self-Suspension Bug)** | Added self-PID guard, baseline entropy `3.2`, `_initialized` guard, `DEMO_MODE=True` default (Phase 1, 3) | **Verified** | `test_enforcer_and_vault_safety` verifies `suspend_process(os.getpid()) is False` and safe simulated lockdown. |
-| **Claim #9 (MCP Forensics Tools)** | Removed `os.system("pip install mcp")`, added `resolve_safe_path()`, bounded reads, safe hashes, IPv6 port extraction (Phase 3) | **Verified (Security Suite)** | `tests/test_security.py` passes path-traversal, malformed, oversized, and IPv6 tests (`pytest` 22/22 pass). |
-| **Claim #13 (Frontend Dashboard & Console)** | Fixed JS template syntax errors, XSS `textContent`, `App.jsx` live `/api/v1/security/metrics` fetch + loading/empty/error states, mobile `@media (max-width: 768px)`, removed `src/App.css`, upgraded Vite `8.4.1` (Phase 1, 3, 5) | **Partially Verified (Static/Build OK; Live Browser Unattached)** | `oxlint` (`0` warnings/errors), `vite build` (`dist/` passes), `npm audit` (`0` vulns). Interactive Chrome DevTools on `localhost:8080` could not attach (`DevToolsActivePort` absent). |
-| **Claim #15 (`LICENSE`, `.gitignore`, Pinned Deps)** | Added MIT `LICENSE`, expanded `.gitignore`, pinned Python/Node versions, `CONTRIBUTING.md`, `DEPLOYMENT.md`, rewritten `README.md`, `scripts/run_demo_e2e.py` (Phase 3, 6) | **Verified** | All files present and `python -m scripts.run_demo_e2e` exits `0` in `~1.2 s`. |
-| **Security & Static Verification** | `bandit`, `mypy`, `pytest-cov`, `npm audit` (Phase 3, 4, 7) | **Verified (`pip-audit` offline caveat)** | `bandit -ll` (`0` Med/High across `3,211` lines), `mypy app ml` (`0` errors), `pytest` (`22 passed`, `74%` cov across `1,551` stmts); `pip-audit` timed out reaching PyPI/OSV in sandbox. |
+| **Single-Command Startup** | Added unified `run.py` + `.env.example` + updated `Dockerfile` / `docker-compose.yml` | **Verified** | Launches WS agent (`:8765`), dual-stack HTTP UI (`:8080`), and FastAPI (`:8000`) cleanly. |
+| **Claim #2 & #3 (ML Ensemble)** | Added session-split `ml/dataset.py`, `ml/train.py`, `ml/evaluate.py`, `scripts/benchmark.py`, and updated `agent/brain.py` (`n_jobs=1`, sanitization, fallback) | **Verified (Simulated Data)** | Held-out 24-session / 480-row test split (`python -m ml.evaluate`): XGBoost F1 `0.9633` / ROC-AUC `0.9949`; Isolation Forest F1 `0.9567` / ROC-AUC `0.9815`; Rule baseline F1 `0.9049` / ROC-AUC `0.9792`. |
+| **Claim #4 & #5 (Latency & Accuracy Metrics)** | Removed unverified `99.97%` / `<180ms` strings & speculative SVGs; replaced with verified metrics + `assets/autovault-architecture.svg` | **Verified (Benchmark)** | `python -m scripts.benchmark`: 500-iter inference p50 `19.09 ms`, p95 `47.25 ms`, max `125.62 ms`; simulated attack burst `456.69 ms` (`~190 ms` in `scripts/run_demo_e2e.py`). |
+| **Claim #6 (Vault Recovery)** | Hardened `agent/vault.py` timeout/redaction and labeled `DEMO_MODE=True` explicitly in UI/README/DEPLOYMENT | **Verified (Demo Mode) / Live TX Unverified** | `test_enforcer_and_vault_safety` & `test_ransim_normal_activity_and_vault_non_demo` verify `QmDemo...` + deterministic `0x...` / missing-cred fallbacks; live Polygon Amoy deploy optional. |
+| **Claim #7 (Enforcer Self-Suspension Bug)** | Added self-PID guard, baseline entropy `3.2`, `_initialized` guard, `DEMO_MODE=True` default | **Verified** | `test_enforcer_and_vault_safety` verifies `suspend_process(os.getpid()) is False` and safe simulated lockdown. |
+| **Claim #9 & #14 (FastAPI + MCP Domain Unification)** | Hardened `mcp-server/`, added `POST /api/v1/security/analyze`, `POST /api/v1/security/scan-folder`, and pre-seeded `ws_secops` MITRE T1486 playbooks | **Verified (API + Security Suite)** | `tests/test_api.py` & `tests/test_security.py` verify traversal guards (`403`), folder scans, and ML inference via REST while preserving `eval/golden_dataset.json`. |
+| **Claim #10–#12 (Legacy Clutter & Failing Bot Removed)** | Removed 20 disconnected `sandbox-scripts/`, `demo*.py`, `demo_video.html`, `VOICEOVER_SCRIPT.md`, `QODO_SETUP.md`, `.github/workflows/pr-agent.yml`, `setup-trueforge.sh`, `trueforge-agent.yaml`, stale `assets/` | **Verified (Clean Repo)** | Single clean `main` branch (`master` & `hack2skill-submission` deleted); blocking `.github/workflows/ci.yml` configured on `main`. |
+| **Claim #13 (Frontend Dashboard & Console)** | Fixed JS syntax, XSS `textContent`, Studio rebrand (`AutoVault SecOps`), `/api/v1/security/analyze` + `/metrics` wiring, mobile `@media (max-width: 768px)`, Vite `8.4.1` | **Partially Verified (Static/Build OK; Live Browser Pending)** | `oxlint` (`0` warnings/errors), `vite build` (`dist/` passes), `npm audit` (`0` vulns). Interactive live screenshots/video require local browser session. |
+| **Claim #15 (`LICENSE`, `.gitignore`, Pinned Deps)** | Added MIT `LICENSE`, expanded `.gitignore`, pinned Python/Node deps, `CONTRIBUTING.md`, `DEPLOYMENT.md`, `HACK2SKILL_READINESS.md`, `scripts/run_demo_e2e.py` | **Verified** | All files present; `python -m scripts.run_demo_e2e` exits `0` cleanly. |
+| **Security & Static Verification** | Blocking CI, `bandit`, `mypy`, `pytest-cov`, `npm audit` | **Verified (`pip-audit` offline caveat)** | `pytest` (`26 passed`, `86%` cov across `1,637` stmts), `mypy app ml` (`0` errors), `bandit -ll` (`0` Med/High across `3,324` lines, `0` skipped); `pip-audit` enabled in CI on `main`. |

@@ -145,3 +145,44 @@ class SystemLogEntry(BaseModel):
     citation_valid: bool
     error: Optional[str] = None
     timestamp: float = Field(default_factory=time.time)
+
+
+class ThreatAnalyzeRequest(BaseModel):
+    entropy: float = Field(..., ge=0.0, le=8.0, json_schema_extra={"example": 7.85})
+    io_velocity: float = Field(..., ge=0.0, le=100_000.0, json_schema_extra={"example": 65.0})
+    extension_churn: int = Field(..., ge=0, le=10_000, json_schema_extra={"example": 6})
+
+
+class ThreatAnalyzeResponse(BaseModel):
+    is_threat: bool
+    anomaly_score: float
+    confidence: float
+    threat_level: Literal["NORMAL", "ELEVATED", "HIGH", "CRITICAL"]
+    recommendation: str
+    xgb_probability: Optional[float] = None
+    iso_anomaly_score: Optional[float] = None
+    input_sanitized: bool
+    model_version: str
+    latency_ms: float
+
+
+class FolderScanRequest(BaseModel):
+    folder: str = Field(..., min_length=1, max_length=255, json_schema_extra={"example": "./agent/test_vault"})
+
+    @field_validator("folder")
+    @classmethod
+    def validate_folder(cls, v: str) -> str:
+        cleaned = v.strip()
+        if not cleaned or "\x00" in cleaned:
+            raise ValueError("Folder path cannot be empty or contain null bytes")
+        return cleaned
+
+
+class FolderScanResponse(BaseModel):
+    folder: str
+    files_scanned: int
+    suspicious_files: int
+    mean_entropy: float
+    max_entropy: float
+    extension_churn: int
+    analysis: ThreatAnalyzeResponse

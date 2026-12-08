@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 300" width="1120" height="300" role="img" aria-label="AutoVault Behavioral Detection Architecture">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050811"/>
+      <stop offset="50%" stop-color="#0a1220"/>
+      <stop offset="100%" stop-color="#060a14"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00ffaa"/>
+      <stop offset="50%" stop-color="#00e5ff"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <style>
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .sans { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+      @keyframes pulseLine {
+        0%, 100% { stroke-opacity: 0.35; }
+        50% { stroke-opacity: 0.95; }
+      }
+      @keyframes scanDot {
+        0% { transform: translateX(0px); opacity: 0.2; }
+        50% { transform: translateX(60px); opacity: 1; }
+        100% { transform: translateX(120px); opacity: 0.2; }
+      }
+      .pulse { animation: pulseLine 2.4s ease-in-out infinite; }
+      .scanner { animation: scanDot 2.8s linear infinite; }
+    </style>
+  </defs>
+
+  <rect width="1120" height="300" rx="14" fill="url(#bg)" stroke="#1e293b" stroke-width="1.5"/>
+
+  <text x="36" y="42" class="mono" font-size="12" font-weight="700" fill="#00ffaa" letter-spacing="1.5">AUTOVAULT · BEHAVIORAL RANSOMWARE DEFENSE (VERIFIED ARCHITECTURE)</text>
+  <rect x="850" y="22" width="234" height="28" rx="6" fill="#0f172a" stroke="#00ffaa" stroke-opacity="0.45"/>
+  <text x="967" y="40" text-anchor="middle" class="mono" font-size="11" font-weight="700" fill="#00ffaa">DEMO_MODE=True · LOCAL SAFE</text>
+
+  <!-- Stage 1 -->
+  <rect x="36" y="74" width="228" height="142" rx="10" fill="#0d1526" stroke="#1e293b" stroke-width="1.2"/>
+  <text x="52" y="100" class="mono" font-size="11" font-weight="700" fill="#38bdf8">1. WORKSPACE WATCHER</text>
+  <text x="52" y="124" class="sans" font-size="13" font-weight="700" fill="#f8fafc">FileWatcher + SafeUtils</text>
+  <text x="52" y="148" class="mono" font-size="11" fill="#94a3b8">• Shannon entropy (10MB cap)</text>
+  <text x="52" y="168" class="mono" font-size="11" fill="#94a3b8">• 60s I/O velocity (ops/min)</text>
+  <text x="52" y="188" class="mono" font-size="11" fill="#94a3b8">• Extension churn (.locked/.enc)</text>
+
+  <!-- Arrow 1->2 -->
+  <line x1="264" y1="145" x2="314" y2="145" stroke="url(#accent)" stroke-width="2" class="pulse"/>
+
+  <!-- Stage 2 -->
+  <rect x="314" y="74" width="248" height="142" rx="10" fill="#0d1526" stroke="#00ffaa" stroke-opacity="0.55" stroke-width="1.4"/>
+  <text x="330" y="100" class="mono" font-size="11" font-weight="700" fill="#00ffaa">2. ML THREAT BRAIN</text>
+  <text x="330" y="124" class="sans" font-size="13" font-weight="700" fill="#f8fafc">XGBoost + Isolation Forest</text>
+  <text x="330" y="148" class="mono" font-size="11" fill="#cbd5e1">• XGBoost F1: 0.9633 | AUC: 0.9949</text>
+  <text x="330" y="168" class="mono" font-size="11" fill="#cbd5e1">• IsoForest F1: 0.9567 | p95: 47.25ms</text>
+  <text x="330" y="188" class="mono" font-size="11" fill="#94a3b8">• 120 simulated sessions (72/24/24)</text>
+
+  <!-- Arrow 2->3 -->
+  <line x1="562" y1="145" x2="612" y2="145" stroke="url(#accent)" stroke-width="2" class="pulse"/>
+
+  <!-- Stage 3 -->
+  <rect x="612" y="74" width="224" height="142" rx="10" fill="#0d1526" stroke="#1e293b" stroke-width="1.2"/>
+  <text x="628" y="100" class="mono" font-size="11" font-weight="700" fill="#fbbf24">3. REVERSIBLE CONTAINMENT</text>
+  <text x="628" y="124" class="sans" font-size="13" font-weight="700" fill="#f8fafc">Enforcer + Vault</text>
+  <text x="628" y="148" class="mono" font-size="11" fill="#94a3b8">• Self-PID guard + cooldown</text>
+  <text x="628" y="168" class="mono" font-size="11" fill="#94a3b8">• Local SHA-256 snapshot CID</text>
+  <text x="628" y="188" class="mono" font-size="11" fill="#94a3b8">• Optional Polygon Amoy / Pinata</text>
+
+  <!-- Arrow 3->4 -->
+  <line x1="836" y1="145" x2="886" y2="145" stroke="url(#accent)" stroke-width="2" class="pulse"/>
+
+  <!-- Stage 4 -->
+  <rect x="886" y="74" width="198" height="142" rx="10" fill="#0d1526" stroke="#1e293b" stroke-width="1.2"/>
+  <text x="902" y="100" class="mono" font-size="11" font-weight="700" fill="#c084fc">4. SOC + API INTERFACES</text>
+  <text x="902" y="124" class="sans" font-size="13" font-weight="700" fill="#f8fafc">Live Console &amp; REST</text>
+  <text x="902" y="148" class="mono" font-size="11" fill="#94a3b8">• WS Agent ws://:8765</text>
+  <text x="902" y="168" class="mono" font-size="11" fill="#94a3b8">• SOC Web UI http://:8080</text>
+  <text x="902" y="188" class="mono" font-size="11" fill="#94a3b8">• FastAPI + MCP http://:8000</text>
+
+  <!-- Bottom Verified Strip -->
+  <rect x="36" y="236" width="1048" height="40" rx="8" fill="#090f1d" stroke="#1e293b"/>
+  <circle cx="58" cy="256" r="4" fill="#00ffaa" class="scanner"/>
+  <text x="200" y="260" class="mono" font-size="11.5" fill="#cbd5e1">One-Command Launch: python run.py   ·   E2E Verification: python -m scripts.run_demo_e2e   ·   Static Security: Bandit 0 Med/High · npm audit 0 vulns</text>
+</svg>

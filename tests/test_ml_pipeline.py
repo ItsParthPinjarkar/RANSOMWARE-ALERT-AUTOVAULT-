@@ -72,3 +72,18 @@ def test_threat_brain_inference_and_malformed_features(tmp_path):
     assert fallback_brain.loaded_from_artifact is False
     fb_attack = fallback_brain.analyze(7.95, 80, 6)
     assert fb_attack["is_threat"] is True
+
+
+def test_e2e_demo_and_benchmark_scripts():
+    from scripts.benchmark import run_benchmark
+    from scripts.run_demo_e2e import run_e2e_demo
+
+    demo_report = run_e2e_demo()
+    assert demo_report["status"] == "PASS"
+    assert demo_report["benign_check"]["prediction"]["is_threat"] is False
+    assert demo_report["attack_check"]["prediction"]["is_threat"] is True
+    assert demo_report["containment"]["simulated_enforcer"]["simulated"] is True
+
+    bench_report = run_benchmark(iterations=15)
+    assert bench_report["inference_latency_ms"]["iterations"] == 15
+    assert bench_report["inference_latency_ms"]["p95"] >= 0.0
