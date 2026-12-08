@@ -40,7 +40,8 @@ def resolve_safe_path(raw_path: str, allowed_base: Optional[str | Path] = None) 
 
     base_raw = allowed_base if allowed_base is not None else os.environ.get("ALLOWED_BASE_DIR", str(PROJECT_ROOT))
     base_dir = Path(base_raw).resolve()
-    candidate = Path(raw_path)
+    normalized = raw_path.strip().replace("\\", "/")
+    candidate = Path(normalized)
     if not candidate.is_absolute():
         candidate = base_dir / candidate
     resolved = candidate.resolve()
